@@ -175,7 +175,7 @@ export default function AdminDashboardContent({ initialUsers, initialTournaments
   );
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-white flex w-full">
+    <div className="min-h-screen text-white flex w-full">
       {/* ── Mobile Sidebar Overlay ── */}
       {sidebarOpen && (
         <div className="fixed inset-0 bg-black/60 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />

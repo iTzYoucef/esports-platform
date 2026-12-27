@@ -2,7 +2,7 @@ import Link from "next/link";
 import RatingChart from "@/components/RatingChart";
 import type { Career } from "@/lib/career";
 
-const RESULT = { W: "bg-accent-cyan text-ink", D: "bg-white/25 text-foreground", L: "bg-live text-white" };
+const RESULT = { W: "bg-accent-cyan text-ink", D: "bg-white/25 text-foreground", L: "bg-live text-ink" };
 
 /** Record, rating history, titles and matches. Shared by public profiles and "My profile". */
 export default function CareerView({ career, children }: { career: Career; children?: React.ReactNode }) {
@@ -63,7 +63,7 @@ export default function CareerView({ career, children }: { career: Career; child
             {career.titles.length > 0 ? (
               <ul className="mt-4 space-y-2">
                 {career.titles.map((t) => (
-                  <li key={t.id}><Link href={`/tournaments/${t.id}`} className="block rounded-lg bg-accent-cyan px-4 py-3 font-semibold text-ink hover:bg-white">{t.name}</Link></li>
+                  <li key={t.id}><Link href={`/tournaments/${t.id}`} className="block rounded-lg bg-accent-cyan px-4 py-3 font-semibold text-ink hover:brightness-110">{t.name}</Link></li>
                 ))}
               </ul>
             ) : <p className="mt-4 text-zinc-300">None yet.</p>}

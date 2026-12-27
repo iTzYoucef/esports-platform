@@ -1,5 +1,5 @@
 const LABEL = { W: "Win", D: "Draw", L: "Loss" };
-const STYLE = { W: "bg-accent-cyan text-ink", D: "bg-white/25 text-foreground", L: "bg-live text-white" };
+const STYLE = { W: "bg-accent-cyan text-ink", D: "bg-white/25 text-foreground", L: "bg-live text-ink" };
 
 /** Last five results, oldest on the left. Expects newest-first input. */
 export default function Form({ results }: { results: ("W" | "D" | "L")[] }) {

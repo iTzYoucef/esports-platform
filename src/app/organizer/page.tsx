@@ -19,7 +19,7 @@ export default async function OrganizerDashboard() {
     : allTournaments.filter((t) => t.creatorId === sessionUser.id);
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-white flex flex-col">
+    <div className="min-h-screen text-white flex flex-col">
       <Navbar />
 
       <main className="wrap flex-1 py-12">

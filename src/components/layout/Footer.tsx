@@ -14,7 +14,7 @@ export default function Footer() {
         <div>
           <Link href="/" className="flex items-center gap-3 text-lg font-semibold">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logoUrl && <img src={logoUrl} alt="" className="h-10 max-w-28 object-contain" />}
+            {logoUrl && <img src={logoUrl} alt="" className="logo-tile size-11 object-contain" />}
             {siteName}
           </Link>
           <p className="mt-4 max-w-xs text-zinc-400">{footer.contactSupportInfo}</p>

@@ -76,7 +76,7 @@ export default function TournamentDetailClient({ tournamentId, name, phase, entr
           <Link href="/login" className="btn btn-primary w-full text-lg">Log in to enter</Link>
         )
       ) : null}
-      {error && <p role="alert" className="mt-3 rounded-lg bg-live px-4 py-3 font-medium text-white">{error}</p>}
+      {error && <p role="alert" className="mt-3 rounded-lg bg-live px-4 py-3 font-medium text-ink">{error}</p>}
       <div className="mt-3 flex gap-2">
         <a href={`/api/tournaments/calendar?id=${tournamentId}`} className="btn btn-line flex-1">Add to calendar</a>
         <button onClick={share} className="btn btn-line flex-1" aria-live="polite">{copied ? "Link copied" : "Share"}</button>

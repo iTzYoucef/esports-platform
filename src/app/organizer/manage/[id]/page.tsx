@@ -28,7 +28,7 @@ export default async function ManageTournamentPage({ params }: { params: Promise
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-white flex flex-col">
+    <div className="min-h-screen text-white flex flex-col">
       <Navbar />
 
       {/* ── Header ── */}

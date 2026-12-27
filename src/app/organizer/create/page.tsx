@@ -56,7 +56,7 @@ export default function CreateTournament() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-white">
+    <div className="min-h-screen text-white">
       
       {/* ── Header ── */}
       <header className="h-16 flex items-center justify-between px-6 border-b border-white/[0.04] bg-[var(--surface)] sticky top-0 z-30">

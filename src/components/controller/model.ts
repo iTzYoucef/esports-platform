@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 /** Everything on the pad that can be pressed. Compass points are the four face buttons. */
 export type ButtonId = "south" | "east" | "west" | "north" | "up" | "down" | "left" | "right" | "touch" | "l1" | "r1";
-/** How the pad sits at rest, and how many of its own units its frame shows. Shared with its particle version. */
+/** How the pad sits at rest, and how many of its own units its frame shows. Shared with its liquid version. */
 export const REST = { x: -0.3, y: -0.26 };
 export const UNITS = { width: 4, height: 2.75 };
 
@@ -66,7 +66,7 @@ const outline = (() => {
   };
 })();
 
-const STICK = { x: 0.538, y: -0.05 };
+export const STICK = { x: 0.538, y: -0.05 };
 const ROUND = 0.4;
 
 /** Middle of the body front to back: the grips sweep away from the player. */
@@ -85,6 +85,9 @@ function shell(x: number, y: number, z: number) {
   d = blend(d, Math.min(Math.max(out, up), 0) + Math.hypot(Math.max(out, 0), Math.max(up, 0)) - 0.09, 0.12);
   return d;
 }
+
+/** The bare shell, for casting the pad in other materials. */
+export const bodyDistance = shell;
 
 /** Polynomial smooth minimum: joins two volumes with a soft fillet of size k. */
 function blend(a: number, b: number, k: number) {
@@ -167,27 +170,6 @@ function sculpt(step: number): THREE.BufferGeometry {
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
   geometry.setIndex(index);
   return geometry;
-}
-
-let body: THREE.BufferGeometry | null = null;
-/** Sculpted once and kept: the solid pad and its particles are the same surface. */
-const bodyGeometry = () => (body ??= sculpt(0.03));
-
-/** The pad as [x, y, z, brightness] points: white shells bright, black middle dim. */
-export function bodyPoints(count: number): Float32Array {
-  const { position } = bodyGeometry().attributes;
-  const data = new Float32Array(count * 4);
-  const seam = SHELL_EDGE.map(([py, w]) => [at2(0, py).y, w / PX]);
-  for (let i = 0; i < count; i++) {
-    const n = Math.floor(Math.random() * position.count);
-    // Off the mesh's own grid, or the points line up in rows.
-    const loose = () => (Math.random() - 0.5) * 0.034;
-    const x = position.getX(n) + loose(), y = position.getY(n) + loose(), z = position.getZ(n);
-    const width = (seam.find(([edge]) => edge <= y) ?? seam[seam.length - 1])[1];
-    const white = Math.abs(x) > width || (y > at2(0, 240).y && z > 0);
-    data.set([x, y, z, white ? 0.65 + Math.random() * 0.35 : 0.12 + Math.random() * 0.2], i * 4);
-  }
-  return data;
 }
 
 /** Two-tone shell in one material: the seam and light strip are drawn per pixel, so they stay sharp. */
@@ -350,7 +332,7 @@ export function buildController(logo: HTMLImageElement | null): Controller {
   const targets: THREE.Mesh[] = [];
   const unseen = new THREE.MeshBasicMaterial({ visible: false });
 
-  root.add(new THREE.Mesh(bodyGeometry(), shellMaterial(light)));
+  root.add(new THREE.Mesh(sculpt(0.03), shellMaterial(light)));
 
   const plastic = (color: string, roughness = 0.4) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.4, clearcoatRoughness: 0.3 });
   const outlineRing = new THREE.MeshStandardMaterial({ color: "#5b5f6b", roughness: 0.6 });

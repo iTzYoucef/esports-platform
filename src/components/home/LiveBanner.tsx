@@ -17,11 +17,11 @@ export default function LiveBanner({ spotlight, ratings }: { spotlight: Spotligh
   );
 
   return (
-    <section aria-labelledby="live-heading" data-morph="dust" className="relative z-10 isolate flex min-h-[80svh] flex-col justify-between gap-12 overflow-hidden py-14 lg:py-20">
+    <section aria-labelledby="live-heading" data-morph="drop" className="relative z-10 isolate flex min-h-[80svh] flex-col justify-between gap-12 overflow-hidden py-14 lg:py-20">
       {finalsClip && (
         <>
           <LoopVideo clip={finalsClip} paused={paused} className="absolute inset-0 -z-10" />
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#000,rgba(0,0,0,.3)_40%,rgba(0,0,0,.3)_60%,#000)]" />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#fff,rgba(255,255,255,.35)_40%,rgba(255,255,255,.35)_60%,#fff)]" />
         </>
       )}
       <div className="wrap">

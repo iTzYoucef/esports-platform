@@ -1,29 +1,29 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { useMotionAllowed } from "@/components/video/LoopVideo";
-import type { ParticleField } from "./field";
+import type { Water } from "./water";
 
-/** Runs the particle field on pages that have data-morph stops. Without it, stops show their still pictures. */
+/** Runs the water on pages that have data-morph stops. Without it, stops show their still pictures. */
 export default function MorphField() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const motion = useMotionAllowed();
 
   useEffect(() => {
     if (!motion) return;
-    let field: ParticleField | null = null;
+    let water: Water | null = null;
     let cancelled = false;
     const root = document.documentElement;
-    void import("./field")
-      .then(({ ParticleField: Field }) => {
+    void import("./water")
+      .then(({ Water: Body }) => {
         if (cancelled || !canvas.current) return;
-        field = new Field(canvas.current, getComputedStyle(root).getPropertyValue("--accent-cyan").trim() || "#fff100");
-        root.dataset.particles = "";
+        water = new Body(canvas.current);
+        root.dataset.liquid = "";
       })
-      .catch((error) => console.warn("Particles unavailable.", error));
+      .catch((error) => console.warn("Water unavailable.", error));
     return () => {
       cancelled = true;
-      delete root.dataset.particles;
-      field?.dispose();
+      delete root.dataset.liquid;
+      water?.dispose();
     };
   }, [motion]);
 

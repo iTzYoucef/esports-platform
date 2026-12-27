@@ -34,12 +34,12 @@ export default function Navbar() {
   };
 
   return (
-    <nav aria-label="Main" className="sticky top-0 z-40 border-b border-border-subtle bg-black">
-      <div className="wrap flex h-16 items-center gap-6">
+    <nav aria-label="Main" className="sticky top-3 z-40 mx-[calc(var(--gutter)*.6)] mt-3">
+      <div className="glass mx-auto flex h-16 max-w-[106rem] items-center gap-6 rounded-full px-3">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           {logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="h-9 max-w-28 object-contain" />
+            <img src={logoUrl} alt="" className="logo-tile size-10 object-contain" />
           )}
           <span className="truncate font-semibold">{siteName}</span>
         </Link>
@@ -82,7 +82,7 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <div id="mobile-menu" className="absolute inset-x-0 top-16 flex flex-col border-b border-border-subtle bg-surface p-3 text-lg shadow-2xl lg:hidden">
+        <div id="mobile-menu" className="glass absolute inset-x-0 top-[4.5rem] flex flex-col rounded-3xl p-4 text-lg lg:hidden">
           {links.map((l) => (
             <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className={`rounded-lg px-3 py-3 font-medium ${isCurrent(l.href) ? "text-accent-cyan" : ""}`}>{l.label}</Link>
           ))}

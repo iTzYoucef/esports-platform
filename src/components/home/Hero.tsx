@@ -13,7 +13,7 @@ import { heroClip } from "@/data/videos";
 import { ic } from "@/lib/icons";
 import type { TournamentSummary } from "@/lib/queries";
 
-const LIGHT = { open: "#fff100", live: "#ff2a3f", closed: "#c9bfa4", finished: "#c9bfa4" };
+const LIGHT = { open: "#00a8ff", live: "#ff1f3d", closed: "#7fc4e8", finished: "#7fc4e8" };
 
 export default function Hero({ title, subtitle, banner, tournaments }: { title: string[]; subtitle?: string; banner: string | null; tournaments: TournamentSummary[] }) {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function Hero({ title, subtitle, banner, tournaments }: { title: 
   const previous = { label: "Previous tournament", run: () => step(-1) };
 
   return (
-    <header className="relative isolate flex min-h-[calc(100svh-6.6rem)] flex-col overflow-hidden">
+    <header className="relative isolate flex min-h-[calc(100svh-8.4rem)] flex-col overflow-hidden">
       {(heroClip || banner) && (
         <>
           {heroClip ? (
@@ -42,9 +42,17 @@ export default function Hero({ title, subtitle, banner, tournaments }: { title: 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={banner!} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
           )}
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.35)_55%,transparent),linear-gradient(0deg,#000,transparent_35%)]" />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(255,255,255,.88),rgba(255,255,255,.4)_55%,transparent),linear-gradient(0deg,#fff,transparent_35%)]" />
         </>
       )}
+
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <span className="bubble left-[41%] top-[12%] size-16 [--pace:9s]" />
+        <span className="bubble left-[5%] top-[70%] size-10 [--pace:12s]" />
+        <span className="bubble left-[52%] top-[72%] size-24 [--pace:14s] max-lg:hidden" />
+        <span className="bubble right-[4%] top-[14%] size-20 [--pace:10s]" />
+        <span className="bubble right-[9%] top-[74%] size-8 [--pace:7s]" />
+      </div>
 
       <div className="wrap grid flex-1 grid-cols-1 items-center gap-x-6 pt-10 lg:grid-cols-12 lg:pt-4">
         <div className="relative z-10 pointer-events-none *:pointer-events-auto lg:col-span-7 lg:col-start-1 lg:row-start-1">
@@ -58,7 +66,7 @@ export default function Hero({ title, subtitle, banner, tournaments }: { title: 
           </div>
         </div>
         <ControllerStage
-          className="h-[58vw] min-h-72 max-h-[30rem] lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:h-[min(44rem,calc(100svh-14.5rem))] lg:max-h-none"
+          className="h-[58vw] min-h-72 max-h-[30rem] lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:h-[min(44rem,calc(100svh-17rem))] lg:max-h-none"
           logoUrl={logoUrl}
           light={LIGHT[shown?.phase ?? "open"]}
           actions={{
@@ -72,11 +80,11 @@ export default function Hero({ title, subtitle, banner, tournaments }: { title: 
         />
       </div>
 
-      <div className="wrap flex min-h-24 flex-wrap items-center gap-x-8 gap-y-3 py-6">
+      <div className="glass mx-[var(--gutter)] mb-6 flex min-h-24 flex-wrap items-center gap-x-8 gap-y-3 rounded-3xl px-6 py-5">
         {shown && (
           <>
             <div className="min-w-0 flex-1 basis-72" aria-live="polite">
-              <div key={shown.id} className="melt-in">
+              <div key={shown.id} className="restretch">
               <Link href={`/tournaments/${shown.id}`} className="block truncate text-2xl font-semibold hover:underline">{shown.name}</Link>
               <p className="text-quiet">
                 {shown.game && `${shown.game}. `}<span className={shown.phase === "live" ? "font-semibold text-red-400" : ""}>{PHASE[shown.phase].label}</span>, {shown.taken} of {shown.maxPlayers} players, {shown.phase === "live" || shown.phase === "finished" ? "started" : "starts"} {formatDay(shown.startDate)}

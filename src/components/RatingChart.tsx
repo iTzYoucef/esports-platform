@@ -30,8 +30,8 @@ export default function RatingChart({ history }: { history: number[] }) {
       >
         {[low, (low + high) / 2, high].map((v) => (
           <g key={v}>
-            <path d={`M${LEFT} ${y(v)}H${W - PAD}`} stroke="rgba(245,250,243,.15)" />
-            <text x={LEFT - 10} y={y(v) + 5} textAnchor="end" fontSize="15" fill="#bdd7c8">{Math.round(v)}</text>
+            <path d={`M${LEFT} ${y(v)}H${W - PAD}`} stroke="rgba(11,106,158,.18)" />
+            <text x={LEFT - 10} y={y(v) + 5} textAnchor="end" fontSize="15" fill="#47677c">{Math.round(v)}</text>
           </g>
         ))}
         <path d={`M${history.map((v, i) => `${x(i)} ${y(v)}`).join("L")}`} fill="none" stroke="var(--accent-cyan)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />

@@ -40,7 +40,7 @@ export default function FeaturedCard({ t, large }: { t: TournamentSummary; large
           e.currentTarget.style.setProperty("--rx", `${(0.5 - (e.clientY - box.top) / box.height) * 7}deg`);
           e.currentTarget.style.setProperty("--ry", `${((e.clientX - box.left) / box.width - 0.5) * 9}deg`);
         }}
-        className={`tilt relative z-10 overflow-hidden rounded-[10px] bg-deep ${large ? "aspect-video lg:aspect-[21/9]" : "aspect-video"}`}>
+        className={`tilt relative z-10 overflow-hidden glass rounded-[1.75rem] ${large ? "aspect-video lg:aspect-[21/9]" : "aspect-video"}`}>
         {clip ? (
           <LoopVideo clip={clip} poster={t.cover ?? undefined} play="active" active={hovered || centred} className="absolute inset-0" />
         ) : t.cover ? (
@@ -49,7 +49,7 @@ export default function FeaturedCard({ t, large }: { t: TournamentSummary; large
         ) : (
           <FormatMark type={t.type} className="draw absolute inset-0 m-auto h-2/5 text-bone transition-colors duration-300 group-hover:text-accent-cyan" />
         )}
-        <span className={`absolute left-4 top-4 rounded px-2 py-0.5 text-sm font-semibold ${t.phase === "open" || t.phase === "live" ? phase.className : "bg-black/80 text-foreground"}`}>{phase.label}</span>
+        <span className={`absolute left-5 top-5 rounded-full px-3 py-1 text-sm font-semibold ${t.phase === "open" || t.phase === "live" ? phase.className : "bg-[rgba(255,255,255,.9)] text-foreground"}`}>{phase.label}</span>
         <Link href={`/tournaments/${t.id}`} aria-hidden tabIndex={-1} className="absolute inset-0" />
       </div>
       </Shared>

@@ -50,11 +50,8 @@ export default async function RootLayout({
         ["--accent-purple" as any]: settings.accentColor,
       }}
     >
-      <body className="min-h-full flex flex-col bg-[var(--background)] text-white">
+      <body className="min-h-full flex flex-col text-white">
         
-        <svg width="0" height="0" className="absolute" aria-hidden>
-          <filter id="melt"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -9" /></filter>
-        </svg>
         {/* Global Announcement Banner */}
         {settings.announcement.enabled && !showMaintenance && (
           <div 

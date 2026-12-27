@@ -32,7 +32,7 @@ export default async function Home() {
         <section className="relative z-10">
           <div className="wrap grid items-center gap-x-6 pt-16 lg:min-h-svh lg:grid-cols-12 lg:pt-0">
             <div className="lg:col-span-7">
-              <h2 className="melt display text-[clamp(3rem,8vw,8.5rem)]">Something to play for</h2>
+              <h2 className="unfold display text-[clamp(3rem,8vw,8.5rem)]">Something to play for</h2>
               <p className="mt-6 max-w-lg text-lg text-zinc-300">Every tournament ends with one name on the cup. Find yours below.</p>
               <Link href="/tournaments" className="btn btn-line mt-8 text-lg">All tournaments</Link>
             </div>
@@ -40,7 +40,7 @@ export default async function Home() {
               <FormatMark type="Cup" className="morph-still w-1/2 text-bone transition-opacity" />
             </div>
           </div>
-          <div data-morph="dust" className="wrap grid gap-x-6 gap-y-16 py-16 md:grid-cols-2 lg:pb-32">
+          <div data-morph="drop" className="wrap grid gap-x-6 gap-y-16 py-16 md:grid-cols-2 lg:pb-32">
             {tournaments.map((t, i) => (
               // An odd one out takes the full width, so there is never a hole in the grid.
               <div key={t.id} className={i === 0 && tournaments.length % 2 === 1 ? "md:col-span-2" : ""}>
@@ -54,9 +54,9 @@ export default async function Home() {
       {spotlight && <LiveBanner spotlight={spotlight} ratings={Object.fromEntries(careers.map((c) => [c.id, c.rating]))} />}
 
       {ranked.length > 0 && (
-          <section data-morph="dust" className="wrap relative z-10 grid gap-x-16 gap-y-20 py-20 lg:grid-cols-2 lg:py-32">
+          <section data-morph="drop" className="wrap relative z-10 grid gap-x-16 gap-y-20 py-20 lg:grid-cols-2 lg:py-32">
             <div>
-              <h2 className="melt display text-[clamp(2.1rem,4.3vw,4.1rem)]">Top players right now</h2>
+              <h2 className="unfold display text-[clamp(2.1rem,4.3vw,4.1rem)]">Top players right now</h2>
               <ol className="mt-8 divide-y divide-border-subtle">
                 {ranked.slice(0, 5).map((p) => (
                   <li key={p.id} className="flex items-center gap-4 py-3.5">
@@ -70,7 +70,7 @@ export default async function Home() {
               <Link href="/leaderboard" className="mt-4 inline-block py-2 font-semibold text-bone hover:text-foreground">Full rankings</Link>
             </div>
             <div>
-            <h2 className="melt display text-[clamp(2.1rem,4.3vw,4.1rem)]">Latest results</h2>
+            <h2 className="unfold display text-[clamp(2.1rem,4.3vw,4.1rem)]">Latest results</h2>
             <div className="mt-8"><MatchList matches={results.slice(0, 5)} showTournament={false} /></div>
             <Link href="/matches?view=results" className="mt-4 inline-block py-2 font-semibold text-bone hover:text-foreground">All results</Link>
             </div>
@@ -81,7 +81,7 @@ export default async function Home() {
 
       <section className="wrap relative z-10 pb-28 pt-10 lg:pb-44">
         <div data-morph="controller" className="h-[60vw] max-h-[60svh]" />
-        <h2 className="melt display text-[clamp(3rem,9.6vw,9.5rem)]">Run your own tournament</h2>
+        <h2 className="unfold display text-[clamp(3rem,9.6vw,9.5rem)]">Run your own tournament</h2>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
           <p className="max-w-xl text-lg text-zinc-300">Pick a format, approve your players, and make the draw. Tables and brackets fill themselves in as you enter scores.</p>
           <Link href="/organizer/create" className="btn btn-primary text-lg">Create a tournament</Link>

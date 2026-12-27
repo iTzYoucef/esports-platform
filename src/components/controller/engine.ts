@@ -57,7 +57,7 @@ export class ControllerEngine {
 
   private gamepadDown = new Set<ButtonId>();
   private hasGamepad = false;
-  private glow = new THREE.Color("#fff100");
+  private glow = new THREE.Color("#00a8ff");
 
   private frame = 0;
   private last = 0;
@@ -75,12 +75,12 @@ export class ControllerEngine {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     this.scene.environment = pmrem.fromScene(room, 0.04).texture;
-    this.scene.environmentIntensity = 0.16;
+    this.scene.environmentIntensity = 0.62;
     room.dispose();
     pmrem.dispose();
 
     // One hard key from above, a cool edge from behind: the pad comes out of the dark.
-    const key = new THREE.SpotLight("#fff3e2", 150, 0, 0.5, 0.8, 2);
+    const key = new THREE.SpotLight("#ffffff", 120, 0, 0.5, 0.8, 2);
     key.position.set(-3.4, 5.2, 6);
     const rim = new THREE.SpotLight("#dfe6ff", 420, 0, 0.6, 1, 2);
     rim.position.set(4.6, 3.6, -4.5);

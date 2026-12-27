@@ -8,13 +8,13 @@ const FORMATS = [
   { type: "Group Stage + Knockout", name: "Groups and knockout", cloud: "groups", text: "Groups of four, then the best go through to a bracket. The way the big ones are played." },
 ];
 
-/** Choosing a format reshapes the particles into it. */
+/** Choosing a format pours the water into it. */
 export default function FormatPicker() {
   const [chosen, setChosen] = useState(0);
   return (
     <section className="wrap relative z-10 grid items-center gap-x-6 gap-y-6 py-20 lg:min-h-svh lg:grid-cols-12 lg:py-24">
       <div className="lg:col-span-6">
-        <h2 className="melt display text-[clamp(2.1rem,4.3vw,4.1rem)]">Three ways to play</h2>
+        <h2 className="unfold display text-[clamp(2.1rem,4.3vw,4.1rem)]">Three ways to play</h2>
         <div className="mt-8 divide-y divide-border-subtle">
           {FORMATS.map((f, i) => (
             <div key={f.type} onPointerEnter={(e) => e.pointerType === "mouse" && setChosen(i)}>

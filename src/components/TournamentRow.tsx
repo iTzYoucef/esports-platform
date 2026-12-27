@@ -7,7 +7,7 @@ import type { TournamentSummary } from "@/lib/queries";
 
 export const PHASE = {
   open: { label: "Open for entries", className: "bg-accent-cyan text-ink", action: "Enter tournament" },
-  live: { label: "Being played", className: "bg-live text-white", action: "Follow matches" },
+  live: { label: "Being played", className: "bg-live text-ink", action: "Follow matches" },
   closed: { label: "Entries closed", className: "bg-white/15 text-foreground", action: "View details" },
   finished: { label: "Finished", className: "bg-white/15 text-foreground", action: "See results" },
 } as const;

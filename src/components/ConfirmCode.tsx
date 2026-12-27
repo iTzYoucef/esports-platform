@@ -66,7 +66,7 @@ export default function ConfirmCode({ email, onBack }: { email: string; onBack: 
           className="mt-2 w-full rounded-lg bg-deep px-4 py-4 text-center text-3xl font-semibold tracking-[0.3em]"
         />
         <div id="code-message" role="status" className="empty:hidden">
-          {error && <p className="mt-3 rounded-lg bg-live px-4 py-3 font-medium text-white">{error}</p>}
+          {error && <p className="mt-3 rounded-lg bg-live px-4 py-3 font-medium text-ink">{error}</p>}
           {note && <p className="mt-3 text-zinc-300">{note}</p>}
         </div>
         <button type="submit" disabled={busy} className="btn btn-primary mt-5 w-full text-lg">{busy ? "Checking…" : "Confirm email"}</button>

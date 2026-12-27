@@ -76,7 +76,10 @@ export default function ControllerStage({ actions, logoUrl, light, className = "
   const action = hovered && actions[hovered];
   return (
     <div aria-hidden className={`flex flex-col transition-opacity duration-1000 ${ready ? "opacity-100" : "opacity-0"} ${className}`}>
-      <div ref={host} data-morph="controller" data-solid="" className="min-h-0 flex-1 [&>canvas]:opacity-[calc(1-var(--dissolve,0))]" />
+      <div className="relative min-h-0 flex-1">
+        <div className="absolute inset-x-[18%] bottom-[3%] h-[9%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,80,130,.38),transparent)] opacity-[calc(1-var(--dissolve,0))]" />
+        <div ref={host} data-morph="controller" data-solid="" className="relative h-full [&>canvas]:opacity-[calc(1-var(--dissolve,0))]" />
+      </div>
       <p className={`h-7 text-center ${action ? "font-semibold text-foreground" : "text-quiet"}`}>
         {action ? action.label : gamepad ? "Your controller is connected. Press a button." : <>Press the buttons<span className="hidden lg:inline">, or plug in your own controller</span>.</>}
       </p>

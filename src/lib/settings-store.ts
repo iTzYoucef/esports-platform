@@ -38,8 +38,8 @@ const DEFAULT_SETTINGS: SiteSettings = {
   siteName: "Esports DZ",
   siteLogo: "/media/logo.png",
   favicon: "",
-  primaryColor: "#fff100",
-  accentColor: "#ffd21f",
+  primaryColor: "#0077c8",
+  accentColor: "#12a5df",
   heroBanner: "",
   heroTitle: "Pick your game.<br />Take the title.",
   heroSubtitle: "Cups and leagues for every game. Enter, play your matches, and climb a ranking built only on real results.",
@@ -55,7 +55,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
   announcement: {
     enabled: true,
     text: "Season 6 registration is open. Claim your spot.",
-    backgroundColor: "#d21034",
+    backgroundColor: "#0077c8",
     textColor: "#ffffff",
   },
   maintenanceMode: false,
@@ -69,7 +69,14 @@ const DEFAULT_SETTINGS: SiteSettings = {
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   const { data, error } = await (await db()).from("site_settings").select("data").maybeSingle();
   if (error) throw new Error(error.message);
-  return { ...DEFAULT_SETTINGS, ...data?.data };
+  const settings: SiteSettings = { ...DEFAULT_SETTINGS, ...data?.data };
+  // Colours saved for the old black theme cannot be read on white.
+  if (settings.primaryColor === "#fff100") settings.primaryColor = DEFAULT_SETTINGS.primaryColor;
+  if (settings.accentColor === "#ffd21f") settings.accentColor = DEFAULT_SETTINGS.accentColor;
+  if (settings.announcement.backgroundColor === "#d21034") {
+    settings.announcement = { ...settings.announcement, backgroundColor: DEFAULT_SETTINGS.announcement.backgroundColor };
+  }
+  return settings;
 });
 
 export async function updateSiteSettings(updates: Partial<SiteSettings>): Promise<SiteSettings> {

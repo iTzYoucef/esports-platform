@@ -1,27 +1,26 @@
 @import "tailwindcss";
 
 /*
- * Pure black, so video loops and the 3D controller sit in the page without an edge.
- * Bone is for quiet controls, the club yellow only for the main action and what is active,
- * red only for something being played right now.
+ * Aero: white and open sky, water-blue for what you can press, leaf green as its
+ * echo, red only for something being played right now. Panels are liquid glass.
  * --accent-cyan / --accent-purple keep their old names because the admin panel
  * and per-tournament branding set them inline; they mean primary / accent.
  */
 :root {
-  --background: #000;
-  --foreground: #eef2fb;
-  --quiet: #9aa3b8;
-  --bone: #c9bfa4;
-  --accent-cyan: #fff100;
-  --accent-purple: #ffd21f;
-  --accent-green: #9be8b4;
-  --surface: #0b0c10;
-  --surface-2: #15171d;
-  --deep: #101217;
-  --ink: #0c0b07;
-  --live: #d21034;
-  --chalk: rgba(201, 191, 164, 0.4);
-  --border-subtle: rgba(238, 242, 251, 0.14);
+  --background: #fff;
+  --foreground: #06283d;
+  --quiet: #47677c;
+  --bone: #0b6a9e;
+  --accent-cyan: #0077c8;
+  --accent-purple: #12a5df;
+  --accent-green: #4fae1c;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-2: #e3f3fc;
+  --deep: rgba(214, 238, 251, 0.75);
+  --ink: #fff;
+  --live: #d8173a;
+  --chalk: rgba(11, 106, 158, 0.3);
+  --border-subtle: rgba(11, 106, 158, 0.16);
   --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
 }
 
@@ -44,23 +43,29 @@
   --font-mono: var(--font-display), var(--font-arabic);
 }
 
-/* Cool neutrals and status colours, readable on black. */
+/*
+ * The organizer and admin screens were written for a dark page. Swapping what
+ * "white" and "black" stand for turns every tint, border and label over at once.
+ */
 @theme {
-  --color-zinc-200: #e3e8f4;
-  --color-zinc-300: #cbd3e6;
-  --color-zinc-400: #9aa3b8;
-  --color-zinc-500: #8a93a8;
-  --color-zinc-600: #757e93;
-  --color-zinc-700: #333845;
-  --color-zinc-800: #1c1f27;
-  --color-zinc-900: #101217;
-  --color-emerald-400: #9be8b4;
-  --color-red-400: #ff9d94;
-  --color-purple-400: #e6d9b0;
-  --color-amber-400: #ffd84d;
-  --radius-xl: 0.375rem;
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.625rem;
+  --color-white: #06283d;
+  --color-black: #fff;
+  --color-zinc-200: #143a50;
+  --color-zinc-300: #24495f;
+  --color-zinc-400: #47677c;
+  --color-zinc-500: #527186;
+  --color-zinc-600: #5f7d90;
+  --color-zinc-700: #c3dcea;
+  --color-zinc-800: #dcedf7;
+  --color-zinc-900: #eef7fc;
+  --color-emerald-400: #0d7a3f;
+  --color-red-400: #c01530;
+  --color-purple-400: #5b46a8;
+  --color-amber-400: #8f5a00;
+  --radius-lg: 0.85rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.35rem;
+  --radius-3xl: 1.75rem;
 }
 
 @utility display {
@@ -79,36 +84,59 @@
   padding-inline: var(--gutter);
 }
 
+/* Glossy pills: light pools at the bottom, a bright window across the top. */
 @utility btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0.625rem 1.25rem;
-  border-radius: 5px;
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.25s;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 2px 6px 52%;
+    z-index: -1;
+    border-radius: 999px 999px 60% 60% / 999px 999px 40% 40%;
+    background: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
+    pointer-events: none;
+  }
+  &:hover { transform: translateY(-1px) scale(1.025); }
+  &:active { transform: scale(0.96, 0.93); }
 }
 
 @utility btn-primary {
-  background: var(--accent-cyan);
-  color: var(--ink);
-  &:hover {
-    background: #fff;
-  }
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 50, 90, 0.6);
+  background: radial-gradient(120% 90% at 50% 115%, #5fdcff, transparent 62%), linear-gradient(#2493dc, #0068b4 52%, #0079c4);
+  box-shadow: inset 0 0 0 1px rgba(0, 70, 125, 0.55), inset 0 1px 1px 1px rgba(255, 255, 255, 0.55), 0 6px 18px rgba(0, 115, 190, 0.35);
+  &:hover { box-shadow: inset 0 0 0 1px rgba(0, 70, 125, 0.55), inset 0 1px 1px 1px rgba(255, 255, 255, 0.55), 0 9px 26px rgba(0, 140, 215, 0.5); }
 }
 
 @utility btn-line {
-  background: rgba(0, 0, 0, 0.6);
-  box-shadow: inset 0 0 0 1px var(--chalk);
-  color: var(--bone);
-  &:hover {
-    background: rgba(201, 191, 164, 0.16);
-    color: var(--foreground);
-  }
+  color: #075985;
+  background: linear-gradient(rgba(255, 255, 255, 0.8), rgba(214, 239, 252, 0.6) 55%, rgba(240, 251, 255, 0.85));
+  box-shadow: inset 0 0 0 1px rgba(11, 106, 158, 0.26), inset 0 1px 1px 1px #fff, 0 4px 14px rgba(10, 110, 170, 0.12);
+  backdrop-filter: blur(12px) saturate(1.5);
+}
+
+/* Liquid glass: clear in the middle, thick and bright at the edge. */
+@utility glass {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.34) 42%, rgba(205, 237, 252, 0.42) 78%, rgba(255, 255, 255, 0.66));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -14px 30px -14px rgba(60, 170, 225, 0.38),
+    0 0 0 1px rgba(11, 106, 158, 0.1),
+    0 14px 40px -12px rgba(8, 95, 150, 0.28);
+  backdrop-filter: blur(16px) saturate(1.7);
 }
 
 @utility hide-scrollbar {
@@ -118,10 +146,16 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
-    background: var(--background);
+    /* Sky at the top of the window, a breath of green at the foot. */
+    background:
+      radial-gradient(60vw 42vh at 82% -6%, rgba(120, 208, 250, 0.55), transparent 70%),
+      radial-gradient(50vw 40vh at 8% 4%, rgba(186, 232, 253, 0.7), transparent 72%),
+      radial-gradient(70vw 34vh at 30% 108%, rgba(176, 226, 128, 0.35), transparent 70%),
+      linear-gradient(#e9f7ff, #fff 42%, #f3fbff) #fff;
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--font-display), var(--font-arabic), system-ui, sans-serif;
     font-size: 1.0625rem;
@@ -146,20 +180,18 @@
   }
 }
 
-/* Letters run together like liquid and set again: on the way into view, or when text is swapped. */
-@keyframes melt {
-  from { filter: blur(14px) url(#melt); opacity: 0; }
-  60% { opacity: 1; }
-  99% { filter: blur(0.4px) url(#melt); }
-  to { filter: none; opacity: 1; }
-}
-.melt-in { animation: melt 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+/* The display face has a width axis: a new name arrives condensed and opens out. */
+@keyframes restretch { from { font-stretch: 62%; opacity: 0; } to { font-stretch: 110%; opacity: 1; } }
+.restretch { animation: restretch 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Headings open sideways as they scroll in. A transform, so the lines never rewrap. */
+@keyframes unfold { from { transform: scaleX(0.55); clip-path: inset(-10% 100% -20% 0); } to { transform: none; clip-path: inset(-10% -5% -20% 0); } }
 @supports (animation-timeline: view()) {
-  .melt { animation: melt linear both; animation-timeline: view(); animation-range: entry 0% cover 32%; }
+  .unfold { transform-origin: left; animation: unfold cubic-bezier(0.3, 0, 0.2, 1) both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
 }
 
-/* Still pictures stand in wherever the particles are not running. */
-html[data-particles] .morph-still { opacity: 0; }
+/* Still pictures stand in wherever the liquid is not running. */
+html[data-liquid] .morph-still { opacity: 0; }
 
 .tilt { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 @media (hover: hover) {
@@ -168,10 +200,8 @@ html[data-particles] .morph-still { opacity: 0; }
 @keyframes draw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
 .group:hover .draw path { stroke-dasharray: 260; animation: draw 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
 
-/* Card to page: the picture and the name travel, softening on the way. */
+/* Card to page: the picture and the name travel to their new place. */
 ::view-transition-group(.shared) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-::view-transition-image-pair(.shared) { animation: soften 0.6s; }
-@keyframes soften { 35% { filter: blur(5px) brightness(1.4); } }
 
 @keyframes slide-up {
   from { opacity: 0; }
@@ -185,6 +215,34 @@ html[data-particles] .morph-still { opacity: 0; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .melt { animation: none !important; }
+  .unfold { animation: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*), ::view-transition-image-pair(*) { animation: none !important; }
+}
+
+/* Panels on the organizer and admin screens. */
+.bg-\[var\(--surface\)\] { backdrop-filter: blur(14px) saturate(1.5); }
+
+/* Soap-clear bubbles drifting behind the headline. */
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0 7%, transparent 16%),
+    radial-gradient(circle at 70% 78%, rgba(255, 255, 255, 0.75), transparent 30%),
+    radial-gradient(circle at 50% 50%, transparent 52%, rgba(120, 205, 245, 0.35) 72%, rgba(40, 150, 215, 0.42));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 10px 30px -8px rgba(20, 120, 185, 0.3);
+  animation: bob var(--pace, 11s) ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from { transform: translate(0, 14px) scale(1, 1.02); }
+  50% { transform: translate(10px, -10px) scale(1.03, 0.98); }
+  to { transform: translate(-8px, -34px) scale(0.99, 1.03); }
+}
+
+/* The club mark is yellow; on white it sits in a glossy water-blue tile. */
+.logo-tile {
+  padding: 0.4rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(rgba(255, 255, 255, 0.5), transparent 48%), radial-gradient(110% 80% at 50% 115%, #4fd3fb, transparent 65%), #0a70b8;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 3px 10px rgba(0, 105, 175, 0.35);
 }
