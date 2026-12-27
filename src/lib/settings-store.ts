@@ -1,10 +1,14 @@
+import { cache } from "react";
+import { db } from "./supabase";
+
 export interface SiteSettings {
   siteName: string;
-  siteLogo?: string; // base64 image data or URL
-  favicon?: string; // base64 or URL
+  siteLogo?: string;
+  favicon?: string;
   primaryColor: string; // Hex color
   accentColor: string; // Hex color
-  heroBanner?: string; // base64 or URL
+  /** Still picture behind the headline, used until a hero video is switched on. */
+  heroBanner?: string;
   heroTitle?: string;
   heroSubtitle?: string;
   footerText: string;
@@ -31,15 +35,15 @@ export interface SiteSettings {
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
-  siteName: "eFootball Platform",
-  siteLogo: "",
+  siteName: "Esports DZ",
+  siteLogo: "/media/logo.png",
   favicon: "",
-  primaryColor: "#00f0ff", // cyan
-  accentColor: "#9d4edd", // purple
-  heroBanner: "/images/hero-bg.jpg",
-  heroTitle: "The Ultimate Esports Arena",
-  heroSubtitle: "Join elite tournaments, compete in leagues, and conquer the leaderboard.",
-  footerText: "© 2026 eFootball Platform. All rights reserved. Powering competitive gaming.",
+  primaryColor: "#fff100",
+  accentColor: "#ffd21f",
+  heroBanner: "",
+  heroTitle: "Pick your game.<br />Take the title.",
+  heroSubtitle: "Cups and leagues for every game. Enter, play your matches, and climb a ranking built only on real results.",
+  footerText: "© 2026 Esports DZ. All rights reserved.",
   contactEmail: "support@efootball.com",
   contactSupportInfo: "Available 24/7 for tournament dispute resolution.",
   socials: {
@@ -49,9 +53,9 @@ const DEFAULT_SETTINGS: SiteSettings = {
     instagram: "https://instagram.com/efootball",
   },
   announcement: {
-    enabled: false,
-    text: "🔥 Season 6 Registration is now LIVE! Sign up now and claim your spot.",
-    backgroundColor: "#9d4edd",
+    enabled: true,
+    text: "Season 6 registration is open. Claim your spot.",
+    backgroundColor: "#d21034",
     textColor: "#ffffff",
   },
   maintenanceMode: false,
@@ -62,67 +66,22 @@ const DEFAULT_SETTINGS: SiteSettings = {
   },
 };
 
-// Conditional dynamic require to prevent Next.js bundling fs/path in client components
-let fs: any = null;
-let path: any = null;
-let filePath = "";
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
+  const { data, error } = await (await db()).from("site_settings").select("data").maybeSingle();
+  if (error) throw new Error(error.message);
+  return { ...DEFAULT_SETTINGS, ...data?.data };
+});
 
-if (typeof window === "undefined") {
-  try {
-    fs = require("fs");
-    path = require("path");
-    filePath = path.join(process.cwd(), "src", "lib", "settings.json");
-  } catch (e) {
-    console.error("Failed to load server environment modules:", e);
-  }
-}
-
-export function getSiteSettings(): SiteSettings {
-  if (typeof window !== "undefined" || !fs) {
-    return DEFAULT_SETTINGS;
-  }
-
-  try {
-    if (!fs.existsSync(filePath)) {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, JSON.stringify(DEFAULT_SETTINGS, null, 2));
-      return DEFAULT_SETTINGS;
-    }
-    const data = fs.readFileSync(filePath, "utf-8");
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(data) };
-  } catch (e) {
-    return DEFAULT_SETTINGS;
-  }
-}
-
-export function updateSiteSettings(updates: Partial<SiteSettings>): SiteSettings {
-  if (typeof window !== "undefined" || !fs) {
-    throw new Error("Update settings can only be called on the server side");
-  }
-
-  try {
-    const current = getSiteSettings();
-    const updated = {
-      ...current,
-      ...updates,
-      socials: {
-        ...current.socials,
-        ...updates.socials,
-      },
-      announcement: {
-        ...current.announcement,
-        ...updates.announcement,
-      },
-      features: {
-        ...current.features,
-        ...updates.features,
-      },
-    };
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify(updated, null, 2));
-    return updated;
-  } catch (e) {
-    console.error("Failed to update site settings:", e);
-    throw new Error("Failed to save site settings");
-  }
+export async function updateSiteSettings(updates: Partial<SiteSettings>): Promise<SiteSettings> {
+  const current = await getSiteSettings();
+  const updated: SiteSettings = {
+    ...current,
+    ...updates,
+    socials: { ...current.socials, ...updates.socials },
+    announcement: { ...current.announcement, ...updates.announcement },
+    features: { ...current.features, ...updates.features },
+  };
+  const { error } = await (await db()).from("site_settings").upsert({ id: true, data: updated });
+  if (error) throw new Error(error.message);
+  return updated;
 }

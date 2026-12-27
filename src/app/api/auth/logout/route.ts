@@ -1,15 +1,7 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { db } from "@/lib/supabase";
 
 export async function POST() {
-  try {
-    const cookieStore = await cookies();
-    cookieStore.delete("session");
-    return NextResponse.json({ success: true });
-  } catch (e) {
-    return NextResponse.json(
-      { error: "Failed to log out" },
-      { status: 500 }
-    );
-  }
+  await (await db()).auth.signOut({ scope: "local" });
+  return NextResponse.json({ success: true });
 }

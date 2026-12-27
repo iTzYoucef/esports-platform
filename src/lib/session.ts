@@ -1,53 +1,17 @@
-const SECRET = process.env.SESSION_SECRET || "default_super_secret_session_key_32_characters_long";
+import { cache } from "react";
+import { db } from "./supabase";
 
-async function getSigningKey() {
-  const enc = new TextEncoder();
-  return crypto.subtle.importKey(
-    "raw",
-    enc.encode(SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"]
-  );
-}
+export type Role = "user" | "organizer" | "admin";
+export type Viewer = { id: string; username: string; email: string; country: string; role: Role; createdAt: string };
 
-export async function signSession(payload: any): Promise<string> {
-  const jsonStr = JSON.stringify({ ...payload, exp: Date.now() + 1000 * 60 * 60 * 24 }); // 24 hours
-  const enc = new TextEncoder();
-  const data = enc.encode(jsonStr);
-  const key = await getSigningKey();
-  const signature = await crypto.subtle.sign("HMAC", key, data);
-  
-  // Use safe base64url encoding
-  const base64Payload = Buffer.from(jsonStr).toString("base64url");
-  const base64Sig = Buffer.from(signature).toString("base64url");
-  
-  return `${base64Payload}.${base64Sig}`;
-}
+/** The signed-in member, or null for visitors and banned accounts. The role always comes from the database. */
+export const getViewer = cache(async (): Promise<Viewer | null> => {
+  const client = await db();
+  const { data } = await client.auth.getClaims();
+  const id = data?.claims.sub;
+  if (!id) return null;
 
-export async function verifySession(token: string): Promise<any | null> {
-  if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  
-  try {
-    const [base64Payload, base64Sig] = parts;
-    const jsonStr = Buffer.from(base64Payload, "base64url").toString("utf-8");
-    const payload = JSON.parse(jsonStr);
-    
-    // Check expiration
-    if (payload.exp && Date.now() > payload.exp) {
-      return null;
-    }
-    
-    const key = await getSigningKey();
-    const sigBuffer = Buffer.from(base64Sig, "base64url");
-    const enc = new TextEncoder();
-    const data = enc.encode(jsonStr);
-    
-    const isValid = await crypto.subtle.verify("HMAC", key, sigBuffer, data);
-    return isValid ? payload : null;
-  } catch (e) {
-    return null;
-  }
-}
+  const { data: p } = await client.from("profiles").select("username, country, role, status, created_at").eq("id", id).maybeSingle();
+  if (!p || p.status !== "Active") return null;
+  return { id, username: p.username, email: String(data.claims.email ?? ""), country: p.country, role: p.role, createdAt: p.created_at };
+});

@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifySession } from "@/lib/session";
+import { getViewer } from "@/lib/session";
 import { getTournamentById, reportMatchResult } from "@/lib/tournament-store";
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("session")?.value;
-    const sessionUser = token ? await verifySession(token) : null;
+    const sessionUser = await getViewer();
 
     if (!sessionUser) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -18,7 +15,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    const t = getTournamentById(tournamentId);
+    const t = await getTournamentById(tournamentId);
     if (!t) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
     }
@@ -28,7 +25,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const updated = reportMatchResult(tournamentId, matchId, Number(score1), Number(score2), winnerId);
+    const updated = await reportMatchResult(tournamentId, matchId, Number(score1), Number(score2), winnerId);
     return NextResponse.json({ success: true, tournament: updated });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "Failed to submit score" }, { status: 500 });

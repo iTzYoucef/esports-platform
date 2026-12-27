@@ -1,43 +1,23 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { authenticateUser } from "@/lib/auth-store";
-import { signSession } from "@/lib/session";
+import { authMessage } from "@/lib/auth-errors";
+import { db } from "@/lib/supabase";
 
 export async function POST(request: Request) {
-  try {
-    const { email, password } = await request.json();
-    
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 }
-      );
-    }
-
-    const user = await authenticateUser(email, password);
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
-      );
-    }
-
-    const sessionToken = await signSession(user);
-    const cookieStore = await cookies();
-    
-    cookieStore.set("session", sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
-      path: "/",
-    });
-
-    return NextResponse.json({ success: true, user });
-  } catch (e: any) {
-    return NextResponse.json(
-      { error: "An unexpected error occurred during login" },
-      { status: 500 }
-    );
+  const { email, password } = await request.json().catch(() => ({}));
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+    return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
   }
+
+  const client = await db();
+  const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) {
+    return NextResponse.json({ error: authMessage(error), needsCode: error.code === "email_not_confirmed" }, { status: 401 });
+  }
+
+  const { data: profile } = await client.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
+  if (profile?.status !== "Active") {
+    await client.auth.signOut({ scope: "local" });
+    return NextResponse.json({ error: "This account is suspended. Contact support if you think that is a mistake." }, { status: 403 });
+  }
+  return NextResponse.json({ role: profile.role });
 }

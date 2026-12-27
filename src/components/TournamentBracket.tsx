@@ -157,7 +157,7 @@ export default function TournamentBracket({ rounds, champion }: TournamentBracke
             {/* Glow */}
             <div className="absolute -inset-4 bg-gradient-to-r from-[var(--accent-cyan)]/30 to-[var(--accent-purple)]/30 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
             
-            <div className="relative z-10 w-64 p-6 rounded-2xl bg-gradient-to-br from-[var(--surface)] to-[#0a1929] border border-[var(--accent-cyan)]/30 flex flex-col items-center shadow-2xl shadow-cyan-500/10 transition-transform hover:-translate-y-1">
+            <div className="relative z-10 w-64 p-6 rounded-2xl bg-gradient-to-br from-[var(--surface)] to-[var(--surface-2)] border border-[var(--accent-cyan)]/30 flex flex-col items-center shadow-2xl shadow-cyan-500/10 transition-transform hover:-translate-y-1">
               <div className="w-16 h-16 rounded-full bg-gradient-to-r from-[var(--accent-cyan)] to-[var(--accent-purple)] p-1 flex items-center justify-center mb-4 shadow-lg">
                 <div className="w-full h-full bg-black rounded-full flex items-center justify-center">
                   {champion ? (

@@ -1,226 +1,130 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Navbar from "@/components/layout/Navbar";
+import Countdown from "@/components/Countdown";
 import Footer from "@/components/layout/Footer";
-import { I } from "@/components/ui/Icon";
-import { ic } from "@/lib/icons";
-import { getTournamentById } from "@/lib/tournament-store";
+import Navbar from "@/components/layout/Navbar";
 import TournamentDetailClient from "@/components/TournamentDetailClient";
 import TournamentProgress from "@/components/TournamentProgress";
+import { formatDay, PHASE } from "@/components/TournamentRow";
+import Shared from "@/components/morph/Shared";
+import FormatMark from "@/components/ui/FormatMark";
+import Places from "@/components/ui/Places";
+import PlayerToken from "@/components/ui/PlayerToken";
+import { imageUrl } from "@/lib/images";
+import { summarize } from "@/lib/queries";
+import { getTournamentById } from "@/lib/tournament-store";
 
-export default async function TournamentDetails({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const tournament = getTournamentById(id);
+type Props = { params: Promise<{ id: string }> };
 
-  if (!tournament) {
-    notFound();
-  }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const t = await getTournamentById((await params).id);
+  return t ? { title: t.name, description: t.description } : {};
+}
 
-  // Branding extracts
-  const branding = tournament.branding || {};
-  const primaryColor = branding.primaryColor || "#00f0ff";
-  const accentColor = branding.accentColor || "#9d4edd";
-  const titleStyle = branding.titleStyle || "standard";
-  const coverImage = tournament.coverImage || "/images/cup-banner.jpg";
-  const sponsorLogos = branding.sponsorLogos || [];
+const TITLE_STYLE = {
+  standard: "",
+  neon: "text-accent-cyan",
+  metallic: "bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent",
+  cyberpunk: "uppercase italic text-accent-purple",
+};
 
-  const gradient = tournament.type === "Cup" ? "from-[var(--accent-purple)] to-[#c084fc]" : "from-[var(--accent-cyan)] to-[#38bdf8]";
-  const statusLabel = tournament.status === "registration" ? "Registration" : tournament.status === "active" ? "Live" : "Completed";
-  const rulesLines = tournament.rules ? tournament.rules.split("\n").filter(Boolean) : [];
+export default async function TournamentDetails({ params }: Props) {
+  const tournament = await getTournamentById((await params).id);
+  if (!tournament) notFound();
+
+  const summary = summarize(tournament);
+  const { branding } = tournament;
+  const sponsors = (branding?.sponsorLogos || []).map(imageUrl).filter((s) => s !== null);
+  const rules = (tournament.rules || "").split("\n").map((r) => r.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean);
+  const players = tournament.participants.filter((p) => p.status !== "rejected");
+  const phase = PHASE[summary.phase];
 
   return (
-    <div 
-      className="min-h-screen bg-[var(--background)] text-white flex flex-col"
-      style={{
-        ["--accent-cyan" as any]: primaryColor,
-        ["--accent-purple" as any]: accentColor,
-      }}
-    >
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      {/* ── Minimal Header ── */}
-      <div className="h-14 flex items-center gap-4 px-6 border-b border-white/[0.04] bg-[var(--surface)]">
-        <Link href="/tournaments" className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-colors">
-          <I d={ic.back} s={18} />
-        </Link>
-        <span className="text-sm font-medium text-zinc-400">Back to Tournaments</span>
-      </div>
-
-      <div className="flex-1">
-        {/* ── Hero Banner ── */}
-        <div 
-          className="relative h-[260px] md:h-[340px] w-full overflow-hidden bg-cover bg-center animate-[slide-up_.3s_ease-out]"
-          style={{ backgroundImage: `url(${coverImage})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/85 to-black/20" />
-          
-          <div className="absolute inset-0 flex flex-col justify-end">
-            <div className="max-w-7xl mx-auto px-6 pb-10 w-full">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                
-                <div>
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    <span 
-                      className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider text-black shadow-lg"
-                      style={{
-                        background: `linear-gradient(to right, ${primaryColor}, ${accentColor})`
-                      }}
-                    >
-                      {tournament.type}
-                    </span>
-                    <span className="px-3 py-1 rounded-md text-xs font-medium bg-black/60 backdrop-blur-md text-white border border-white/10">
-                      {tournament.matchFormat}
-                    </span>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-md border flex items-center gap-1.5 ${
-                      statusLabel === "Live" ? "bg-red-500/20 text-red-400 border-red-500/30" :
-                      statusLabel === "Registration" ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" :
-                      "bg-zinc-500/20 text-zinc-400 border-zinc-500/30"
-                    }`}>
-                      {statusLabel === "Registration" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />}
-                      {statusLabel}
-                    </span>
-                  </div>
-                  
-                  <h1 
-                    className={`text-4xl md:text-5xl font-extrabold tracking-tight mb-2 ${
-                      titleStyle === "neon" ? "font-black" :
-                      titleStyle === "metallic" ? "bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-200 bg-clip-text text-transparent" :
-                      titleStyle === "cyberpunk" ? "tracking-widest uppercase italic bg-gradient-to-r from-amber-400 via-red-500 to-[var(--accent-purple)] bg-clip-text text-transparent" :
-                      ""
-                    }`}
-                    style={titleStyle === "neon" ? { textShadow: `0 0 8px ${primaryColor}, 0 0 20px ${accentColor}` } : undefined}
-                  >
-                    {tournament.name}
-                  </h1>
-                  <p className="text-zinc-400 flex items-center gap-4 text-sm md:text-base">
-                    <span className="flex items-center gap-1.5 text-zinc-300 font-medium"><I d={ic.calendar} s={16} /> Starts {tournament.startDate}</span>
-                    <span className="flex items-center gap-1.5 text-zinc-300 font-medium"><I d={ic.users} s={16} /> {tournament.participants.length} / {tournament.maxPlayers} Players</span>
-                  </p>
-                </div>
-
-                <div className="hidden md:block w-72">
-                  <TournamentDetailClient tournamentId={tournament.id} status={tournament.status} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Main Content ── */}
-        <main className="max-w-7xl mx-auto px-6 py-10 w-full">
-          <div className="grid lg:grid-cols-3 gap-8">
-            
-            <div className="lg:col-span-2 space-y-8 animate-[slide-up_.4s_ease-out]">
-              {/* About */}
-              <section>
-                <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ color: primaryColor }}><I d={ic.info} /> About</h2>
-                <p className="text-zinc-400 leading-relaxed text-sm md:text-base">{tournament.description}</p>
-              </section>
-
-              {/* Tournament Brackets / Standings / Fixtures Progress */}
-              <section className="py-4 border-t border-white/[0.04] border-b border-white/[0.04]">
-                <TournamentProgress tournament={tournament} />
-              </section>
-              
-              {/* Info Cards */}
-              <section className="grid sm:grid-cols-2 gap-4">
-                <div className="p-5 rounded-2xl bg-[var(--surface)] border border-white/[0.04] shadow-md">
-                  <span className="text-xs text-zinc-500 uppercase tracking-widest font-bold">Registration Closes</span>
-                  <p className="text-lg font-semibold mt-1 font-mono text-zinc-200">{tournament.registrationDeadline}</p>
-                </div>
-                <div className="p-5 rounded-2xl bg-[var(--surface)] border border-white/[0.04] shadow-md">
-                  <span className="text-xs text-zinc-500 uppercase tracking-widest font-bold">Match Format</span>
-                  <p className="text-lg font-semibold mt-1 flex items-center gap-2 text-zinc-200"><I d={ic.pad} s={18} /> {tournament.matchFormat}</p>
-                </div>
-              </section>
-
-              {/* Rules */}
-              {rulesLines.length > 0 && (
-                <section>
-                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ color: accentColor }}><I d={ic.shield} /> Official Rules</h2>
-                  <ul className="space-y-3">
-                    {rulesLines.map((rule, idx) => (
-                      <li key={idx} className="flex gap-3 text-sm md:text-base text-zinc-300 bg-[var(--surface)] p-4 rounded-xl border border-white/[0.02]">
-                        <span className="flex-shrink-0 mt-0.5" style={{ color: primaryColor }}>
-                          <I d={ic.check} s={20} />
-                        </span>
-                        {rule}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </div>
-
-            <div className="space-y-6 animate-[slide-up_.5s_ease-out]">
-              {/* Mobile Join Button */}
-              <div className="md:hidden">
-                <TournamentDetailClient tournamentId={tournament.id} status={tournament.status} />
-              </div>
-
-              {/* Participants */}
-              <div className="p-6 rounded-2xl bg-[var(--surface)] border border-white/[0.04] shadow-lg">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-base font-bold flex items-center gap-2"><I d={ic.users} /> Participants</h3>
-                  <span className="text-xs font-medium text-zinc-500">{tournament.participants.length} Registered</span>
-                </div>
-                
-                {tournament.participants.length > 0 ? (
-                  <div className="space-y-3">
-                    {tournament.participants.filter(p => p.status === "approved").map((p, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 rounded-xl hover:bg-white/[0.02] transition-colors">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--accent-cyan)]/20 to-[var(--accent-purple)]/20 flex items-center justify-center text-xs font-bold border border-white/5">
-                            {p.username.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="text-sm font-medium">{p.username}</span>
-                        </div>
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Approved</span>
-                      </div>
-                    ))}
-
-                    {tournament.participants.filter(p => p.status === "pending").length > 0 && (
-                      <div className="pt-3 border-t border-white/[0.04]">
-                        <p className="text-xs text-zinc-500 mb-2 font-semibold uppercase tracking-wider">Pending Approval</p>
-                        {tournament.participants.filter(p => p.status === "pending").map((p, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-2 rounded-lg">
-                            <div className="flex items-center gap-2">
-                              <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-bold">
-                                {p.username.charAt(0).toUpperCase()}
-                              </div>
-                              <span className="text-xs text-zinc-400">{p.username}</span>
-                            </div>
-                            <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">Pending</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+      {/* Organizer colours apply to the event itself, not to the site navigation. */}
+      <div style={{ "--accent-cyan": branding?.primaryColor, "--accent-purple": branding?.accentColor } as React.CSSProperties}>
+        <header className="border-b-4 border-accent-cyan bg-surface">
+          <div className="wrap grid gap-8 py-10 lg:grid-cols-[1fr_22rem] lg:py-14">
+            <div className="flex flex-col gap-8 sm:flex-row">
+              <Shared name={`cover-${tournament.id}`}>
+              <div className="flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl sm:w-52">
+                {summary.cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={summary.cover} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="text-center py-8 text-zinc-500 text-sm">
-                    <I d={ic.users} s={20} c="mx-auto mb-2 text-zinc-600" />
-                    No participants yet. Be the first to join!
-                  </div>
+                  <FormatMark type={tournament.type} className="w-36 text-zinc-400" />
                 )}
               </div>
-
-              {/* Sponsors Section (Branded) */}
-              {sponsorLogos.length > 0 && (
-                <div className="p-6 rounded-2xl bg-[var(--surface)] border border-white/[0.04] shadow-lg">
-                  <span className="block text-xs uppercase tracking-wider text-zinc-500 mb-4 font-bold">Tournament Sponsors</span>
-                  <div className="grid grid-cols-3 gap-3">
-                    {sponsorLogos.map((logo, idx) => (
-                      <div key={idx} className="w-full h-16 bg-white/5 border border-white/5 rounded-xl p-2 flex items-center justify-center" title="Sponsor">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={logo} alt="Sponsor logo" className="max-w-full max-h-full object-contain rounded" />
-                      </div>
-                    ))}
-                  </div>
+              </Shared>
+              <div className="min-w-0">
+                <span className={`inline-block rounded px-2 py-0.5 text-sm font-semibold ${summary.phase === "open" ? "bg-foreground text-ink" : phase.className}`}>{phase.label}</span>
+                <h1 className={`display mt-4 text-3xl break-words sm:text-5xl ${TITLE_STYLE[branding?.titleStyle || "standard"]}`}><Shared name={`title-${tournament.id}`}><span className="inline-block">{tournament.name}</span></Shared></h1>
+                <p className="mt-4 text-lg text-zinc-300">{tournament.game && <strong className="text-foreground">{tournament.game}. </strong>}{tournament.type}, {tournament.matchFormat.toLowerCase()}. Starts {formatDay(tournament.startDate)}.</p>
+                {summary.champion && <p className="mt-4 text-xl">Won by <strong className="text-accent-cyan">{summary.champion}</strong></p>}
+              </div>
+            </div>
+            <div className="flex flex-col gap-6">
+              {summary.phase === "open" && (
+                <div>
+                  <p className="mb-3 text-zinc-300">Entries close {formatDay(tournament.registrationDeadline)}</p>
+                  <Countdown date={tournament.registrationDeadline} />
                 </div>
               )}
-
+              <TournamentDetailClient
+                tournamentId={tournament.id} name={tournament.name} phase={summary.phase}
+                entries={tournament.participants.map(({ userId, status }) => ({ userId, status }))}
+              />
             </div>
           </div>
+        </header>
+
+        <main className="wrap grid grid-cols-[minmax(0,1fr)] gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-12">
+            <TournamentProgress tournament={{ ...tournament, coverImage: undefined, branding: undefined }} />
+            <section>
+              <h2 className="display text-2xl">About</h2>
+              <p className="mt-4 max-w-2xl whitespace-pre-line text-zinc-300">{tournament.description}</p>
+            </section>
+            {rules.length > 0 && (
+              <section>
+                <h2 className="display text-2xl">Rules</h2>
+                <ol className="mt-4 max-w-2xl list-decimal space-y-2 pl-5 text-zinc-300 marker:text-accent-cyan">
+                  {rules.map((rule, i) => <li key={i} className="pl-2">{rule}</li>)}
+                </ol>
+              </section>
+            )}
+          </div>
+
+          <aside className="space-y-10">
+            <section>
+              <h2 className="display mb-4 text-2xl">Players</h2>
+              <Places taken={summary.taken} max={summary.maxPlayers} />
+              <ul className="mt-5 divide-y divide-border-subtle">
+                {players.map((p) => (
+                  <li key={p.userId} className="flex items-center gap-3 py-2.5">
+                    <PlayerToken name={p.username} size={28} />
+                    <Link href={`/players/${p.userId}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{p.username}</Link>
+                    {p.status === "pending" && <span className="text-sm text-zinc-400">Not confirmed</span>}
+                  </li>
+                ))}
+              </ul>
+              {players.length === 0 && summary.phase === "open" && <p className="mt-4 text-zinc-400">Nobody has entered yet. Take the first place.</p>}
+            </section>
+            {sponsors.length > 0 && (
+              <section>
+                <h2 className="display text-2xl">Sponsors</h2>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {sponsors.map((src) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={src} src={src} alt="Sponsor" className="h-16 max-w-32 rounded-lg bg-white/10 object-contain p-2" />
+                  ))}
+                </div>
+              </section>
+            )}
+          </aside>
         </main>
       </div>
       <Footer />

@@ -1,7 +1,5 @@
-import fs from "fs";
-import path from "path";
-
-const filePath = path.join(process.cwd(), "src", "lib", "tournaments.json");
+import { cache } from "react";
+import { db } from "./supabase";
 
 export type ParticipantStatus = "pending" | "approved" | "rejected";
 
@@ -47,6 +45,8 @@ export type TournamentGroup = {
 export type Tournament = {
   id: string;
   name: string;
+  /** Missing on tournaments made before the site covered more than one game. */
+  game?: string;
   description: string;
   coverImage?: string;
   maxPlayers: number;
@@ -64,138 +64,85 @@ export type Tournament = {
   drawStatus?: "none" | "generated" | "knockout";
 };
 
-const DEFAULT_TOURNAMENTS: Tournament[] = [
-  {
-    id: "default-cup-1",
-    name: "eFootball Champions Cup 2026",
-    description: "The premium knockout tournament for the best eFootball players globally. Prove your skills in single elimination matches.",
-    coverImage: "/images/cup-banner.jpg",
-    maxPlayers: 16,
-    registrationDeadline: "2026-06-10",
-    startDate: "2026-06-12",
-    type: "Cup",
-    matchFormat: "Best of 3",
-    rules: "1. Respect all competitors.\n2. Matches must be played on standard network settings.\n3. Disconnections must be reported with proof.",
-    creatorId: "admin-uuid-0000-0000-000000000000",
-    status: "registration",
-    participants: [],
-  },
-  {
-    id: "default-league-1",
-    name: "eFootball Elite League Season 6",
-    description: "A continuous league mode where consistency is key. Face every opponent home and away to claim the top spot.",
-    coverImage: "/images/league-banner.jpg",
-    maxPlayers: 10,
-    registrationDeadline: "2026-06-08",
-    startDate: "2026-06-15",
-    type: "League",
-    matchFormat: "Home and Away",
-    rules: "1. Standard 3 points for win, 1 for draw, 0 for loss.\n2. Goal difference determines ties.\n3. Matches must be scheduled in coordination with admins.",
-    creatorId: "admin-uuid-0000-0000-000000000000",
-    status: "registration",
-    participants: [],
+type Row = { id: string; creator_id: string | null; version: number; data: Omit<Tournament, "id" | "creatorId"> };
+
+const toTournament = (r: Row): Tournament => ({ ...r.data, id: r.id, creatorId: r.creator_id ?? "" });
+const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+
+export const getAllTournaments = cache(async (): Promise<Tournament[]> => {
+  const { data, error } = await (await db()).from("tournaments").select("id, creator_id, version, data").order("created_at");
+  if (error) throw new Error(error.message);
+  return (data as Row[]).map(toTournament);
+});
+
+async function readRow(id: string): Promise<Row | null> {
+  if (!isId(id)) return null;
+  const { data, error } = await (await db()).from("tournaments").select("id, creator_id, version, data").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as Row | null;
+}
+
+export const getTournamentById = cache(async (id: string): Promise<Tournament | null> => {
+  const row = await readRow(id);
+  return row && toTournament(row);
+});
+
+export async function createTournament(input: Omit<Tournament, "id" | "status" | "participants">): Promise<Tournament> {
+  const { creatorId, ...rest } = input;
+  const { data, error } = await (await db())
+    .from("tournaments")
+    .insert({ creator_id: creatorId, data: { ...rest, status: "registration", participants: [], drawStatus: "none" } })
+    .select("id, creator_id, version, data")
+    .single();
+  if (error) throw new Error(error.message);
+  return toTournament(data as Row);
+}
+
+/** Applies a change to the latest copy. If someone else saved in between, starts again from theirs. */
+async function change(id: string, apply: (t: Tournament) => void): Promise<Tournament> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await readRow(id);
+    if (!row) throw new Error("Tournament not found");
+    const t = toTournament(row);
+    apply(t);
+    const { id: _id, creatorId: _creator, ...data } = t;
+    const { data: saved, error } = await (await db())
+      .from("tournaments")
+      .update({ data, version: row.version + 1 })
+      .eq("id", id)
+      .eq("version", row.version)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (saved.length > 0) return t;
   }
-];
-
-function readTournaments(): Tournament[] {
-  try {
-    if (!fs.existsSync(filePath)) {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, JSON.stringify(DEFAULT_TOURNAMENTS, null, 2));
-      return DEFAULT_TOURNAMENTS;
-    }
-    const data = fs.readFileSync(filePath, "utf-8");
-    return JSON.parse(data);
-  } catch (e) {
-    return DEFAULT_TOURNAMENTS;
-  }
+  throw new Error("The tournament could not be saved. Reload the page and try again.");
 }
 
-function writeTournaments(tournaments: Tournament[]) {
-  try {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify(tournaments, null, 2));
-  } catch (e) {
-    console.error("Failed to write tournaments data file:", e);
-  }
+export async function updateTournament(
+  id: string,
+  updates: Partial<Pick<Tournament, "name" | "game" | "description" | "rules" | "status" | "coverImage" | "branding">>
+): Promise<Tournament> {
+  return change(id, (t) => void Object.assign(t, updates));
 }
 
-export function getAllTournaments(): Tournament[] {
-  return readTournaments();
+export async function deleteTournament(id: string): Promise<void> {
+  const { error } = await (await db()).from("tournaments").delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
-export function getTournamentById(id: string): Tournament | null {
-  const list = readTournaments();
-  return list.find((t) => t.id === id) || null;
+/** Checked and written inside the database, so the last place cannot be given out twice. */
+export async function joinTournament(id: string): Promise<void> {
+  if (!isId(id)) throw new Error("Tournament not found");
+  const { error } = await (await db()).rpc("join_tournament", { tournament_id: id });
+  if (error) throw new Error(error.message);
 }
 
-export function createTournament(data: Omit<Tournament, "id" | "status" | "participants">): Tournament {
-  const tournaments = readTournaments();
-  const newTournament: Tournament = {
-    ...data,
-    id: crypto.randomUUID(),
-    status: "registration",
-    participants: [],
-    drawStatus: "none",
-  };
-  tournaments.push(newTournament);
-  writeTournaments(tournaments);
-  return newTournament;
-}
-
-export function updateTournament(id: string, updates: Partial<Omit<Tournament, "id" | "creatorId">>): Tournament {
-  const tournaments = readTournaments();
-  const idx = tournaments.findIndex((t) => t.id === id);
-  if (idx === -1) throw new Error("Tournament not found");
-
-  tournaments[idx] = {
-    ...tournaments[idx],
-    ...updates,
-  };
-  writeTournaments(tournaments);
-  return tournaments[idx];
-}
-
-export function deleteTournament(id: string) {
-  const tournaments = readTournaments();
-  const filtered = tournaments.filter((t) => t.id !== id);
-  writeTournaments(filtered);
-}
-
-export function joinTournament(tournamentId: string, participant: TournamentParticipant): Tournament {
-  const tournaments = readTournaments();
-  const idx = tournaments.findIndex((t) => t.id === tournamentId);
-  if (idx === -1) throw new Error("Tournament not found");
-
-  const t = tournaments[idx];
-  if (t.participants.some((p) => p.userId === participant.userId)) {
-    throw new Error("Already joined this tournament");
-  }
-  if (t.participants.length >= t.maxPlayers) {
-    throw new Error("Tournament is full");
-  }
-
-  t.participants.push(participant);
-  writeTournaments(tournaments);
-  return t;
-}
-
-export function manageParticipantStatus(
-  tournamentId: string,
-  userId: string,
-  status: ParticipantStatus
-): Tournament {
-  const tournaments = readTournaments();
-  const idx = tournaments.findIndex((t) => t.id === tournamentId);
-  if (idx === -1) throw new Error("Tournament not found");
-
-  const t = tournaments[idx];
-  const pIdx = t.participants.findIndex((p) => p.userId === userId);
-  if (pIdx === -1) throw new Error("Participant not found");
-
-  t.participants[pIdx].status = status;
-  writeTournaments(tournaments);
-  return t;
+export async function manageParticipantStatus(id: string, userId: string, status: ParticipantStatus): Promise<Tournament> {
+  return change(id, (t) => {
+    const participant = t.participants.find((p) => p.userId === userId);
+    if (!participant) throw new Error("Participant not found");
+    participant.status = status;
+  });
 }
 
 // ── Draw & Schedule Generation Helpers ── //
@@ -208,12 +155,8 @@ function getRoundName(totalPlayers: number, roundNum: number): string {
   return `Round of ${Math.pow(2, roundsRemaining)}`;
 }
 
-export function generateTournamentDraw(tournamentId: string, drawType: "random" | "manual"): Tournament {
-  const tournaments = readTournaments();
-  const idx = tournaments.findIndex((t) => t.id === tournamentId);
-  if (idx === -1) throw new Error("Tournament not found");
-
-  const t = tournaments[idx];
+export async function generateTournamentDraw(tournamentId: string, drawType: "random" | "manual"): Promise<Tournament> {
+  return change(tournamentId, (t) => {
   const players = t.participants.filter(p => p.status === "approved");
 
   if (players.length < 2) {
@@ -282,6 +225,7 @@ export function generateTournamentDraw(tournamentId: string, drawType: "random" 
       roundNum++;
     }
 
+    advanceByes(t.matches, 1);
     t.drawStatus = "generated";
     t.status = "active";
   } 
@@ -383,22 +327,48 @@ export function generateTournamentDraw(tournamentId: string, drawType: "random" 
     t.status = "active";
   }
 
-  writeTournaments(tournaments);
-  return t;
+  });
 }
 
-export function reportMatchResult(
+/** Puts a decided match's winner into their slot in the next round. */
+function advanceWinner(matches: Match[], m: Match) {
+  if (!m.winnerId) return;
+  const next = matches.find(x => x.round === m.round + 1 && x.matchIndex === Math.floor(m.matchIndex / 2));
+  if (!next) return;
+
+  const name = m.winnerId === m.player1Id ? m.player1Name : m.player2Name;
+  if (m.matchIndex % 2 === 0) {
+    next.player1Id = m.winnerId;
+    next.player1Name = name;
+  } else {
+    next.player2Id = m.winnerId;
+    next.player2Name = name;
+  }
+
+  // An empty half of the draw meets a real player: nobody will report that match, so decide it here.
+  const ids = [next.player1Id, next.player2Id];
+  if (next.status === "pending" && ids.includes("BYE") && !ids.includes("TBD")) {
+    next.status = "played";
+    next.player1Score = 0;
+    next.player2Score = 0;
+    next.winnerId = next.player1Id === "BYE" ? next.player2Id : next.player1Id;
+    advanceWinner(matches, next);
+  }
+}
+
+/** First-round byes are decided at the draw; move those players on straight away. */
+function advanceByes(matches: Match[], round: number) {
+  matches.filter(m => m.round === round && m.status === "played").forEach(m => advanceWinner(matches, m));
+}
+
+export async function reportMatchResult(
   tournamentId: string,
   matchId: string,
   score1: number,
   score2: number,
   winnerId: string
-): Tournament {
-  const tournaments = readTournaments();
-  const idx = tournaments.findIndex((t) => t.id === tournamentId);
-  if (idx === -1) throw new Error("Tournament not found");
-
-  const t = tournaments[idx];
+): Promise<Tournament> {
+  return change(tournamentId, (t) => {
   if (!t.matches) throw new Error("Draw matches not generated yet");
 
   const mIdx = t.matches.findIndex(m => m.id === matchId);
@@ -412,35 +382,16 @@ export function reportMatchResult(
 
   // Cup Mode Bracket Progression
   if (t.type === "Cup" || t.drawStatus === "knockout") {
-    const nextRound = m.round + 1;
-    const nextMatchIdx = Math.floor(m.matchIndex / 2);
-    const isPlayer1 = m.matchIndex % 2 === 0;
-
-    const nextMatch = t.matches.find(x => x.round === nextRound && x.matchIndex === nextMatchIdx);
-    
-    if (nextMatch) {
-      if (isPlayer1) {
-        nextMatch.player1Id = winnerId;
-        nextMatch.player1Name = winnerId === m.player1Id ? m.player1Name : m.player2Name;
-      } else {
-        nextMatch.player2Id = winnerId;
-        nextMatch.player2Name = winnerId === m.player1Id ? m.player1Name : m.player2Name;
-      }
-    }
+    advanceWinner(t.matches, m);
   }
 
-  writeTournaments(tournaments);
-  return t;
+  });
 }
 
 // ── Advance Group Stage to Knockout Bracket ── //
 
-export function advanceGroupStageToKnockout(tournamentId: string): Tournament {
-  const tournaments = readTournaments();
-  const idx = tournaments.findIndex((t) => t.id === tournamentId);
-  if (idx === -1) throw new Error("Tournament not found");
-
-  const t = tournaments[idx];
+export async function advanceGroupStageToKnockout(tournamentId: string): Promise<Tournament> {
+  return change(tournamentId, (t) => {
   if (t.type !== "Group Stage + Knockout") throw new Error("Tournament is not in Group Stage mode");
   if (!t.groups || !t.matches) throw new Error("Group stage not initialized");
 
@@ -576,7 +527,7 @@ export function advanceGroupStageToKnockout(tournamentId: string): Tournament {
     }
   }
 
+  advanceByes(t.matches, 2);
   t.drawStatus = "knockout";
-  writeTournaments(tournaments);
-  return t;
+  });
 }

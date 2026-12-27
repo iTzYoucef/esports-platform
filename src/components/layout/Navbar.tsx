@@ -1,163 +1,104 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import SearchDialog from "@/components/SearchDialog";
+import { useSite } from "@/components/SiteContext";
 import { I } from "@/components/ui/Icon";
+import PlayerToken from "@/components/ui/PlayerToken";
 import { ic } from "@/lib/icons";
-
-interface SessionUser {
-  username: string;
-  email: string;
-  role: "user" | "organizer" | "admin";
-}
 
 export default function Navbar() {
   const router = useRouter();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [siteSettings, setSiteSettings] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const pathname = usePathname();
+  const { siteName, logoUrl, user } = useSite();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
-    
-    // Fetch session
-    fetch("/api/auth/session")
-      .then((res) => res.json())
-      .then((data) => {
-        setUser(data.user);
-      })
-      .catch(() => {})
-      .finally(() => {
-        setLoading(false);
-      });
-
-    // Fetch site settings
-    fetch("/api/admin/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setSiteSettings(data.settings);
-        }
-      })
-      .catch(() => {});
-
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const links = [
+    { href: "/tournaments", label: "Tournaments" },
+    { href: "/matches", label: "Matches" },
+    { href: "/leaderboard", label: "Rankings" },
+    { href: "/compare", label: "Compare" },
+    ...(user && user.role !== "user" ? [{ href: "/organizer", label: "Organize" }] : []),
+    ...(user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const handleLogout = async () => {
-    try {
-      const res = await fetch("/api/auth/logout", { method: "POST" });
-      if (res.ok) {
-        setUser(null);
-        router.push("/login");
-        router.refresh();
-      }
-    } catch (e) {
-      console.error("Logout failed", e);
+    setMenuOpen(false);
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (res?.ok) {
+      router.push("/login");
+      router.refresh();
     }
   };
 
   return (
-    <nav className={`sticky top-0 z-50 border-b border-white/[0.06] transition-all duration-300 ${scrolled ? "bg-[#050508]/90 backdrop-blur-xl shadow-lg shadow-black/20" : "bg-[var(--background)]/80 backdrop-blur-xl"}`}>
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          {siteSettings?.siteLogo ? (
+    <nav aria-label="Main" className="sticky top-0 z-40 border-b border-border-subtle bg-black">
+      <div className="wrap flex h-16 items-center gap-6">
+        <Link href="/" className="flex min-w-0 items-center gap-3">
+          {logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={siteSettings.siteLogo} alt="Logo" className="h-8 max-w-[120px] object-contain animate-[fade-in_.3s_ease-out]" />
-          ) : (
-            <>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[var(--accent-cyan)] to-[var(--accent-purple)] flex items-center justify-center transition-transform group-hover:scale-105">
-                <I d={ic.gamepad} s={16} c="text-white" />
-              </div>
-              <span className="font-bold tracking-tight">
-                {siteSettings?.siteName ? (
-                  siteSettings.siteName
-                ) : (
-                  <>eFootball<span className="text-[var(--accent-cyan)]">Arena</span></>
-                )}
-              </span>
-            </>
+            <img src={logoUrl} alt="" className="h-9 max-w-28 object-contain" />
           )}
+          <span className="truncate font-semibold">{siteName}</span>
         </Link>
-        
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium">
-          <Link href="/tournaments" className="text-zinc-400 hover:text-[var(--accent-cyan)] transition-colors">Tournaments</Link>
-          <Link href="/leaderboard" className="text-zinc-400 hover:text-[var(--accent-cyan)] transition-colors">Leaderboard</Link>
-          {user && (
-            <Link href="/profile" className="text-zinc-400 hover:text-[var(--accent-cyan)] transition-colors">Profile</Link>
-          )}
-          {(user?.role === "organizer" || user?.role === "admin") && (
-            <Link href="/organizer" className="text-zinc-400 hover:text-[var(--accent-purple)] transition-colors flex items-center gap-1.5">
-              <I d={ic.shield} s={14} /> Organizer
+
+        <div className="ml-auto hidden items-center gap-1 lg:flex">
+          {links.map((l) => (
+            <Link
+              key={l.href} href={l.href} aria-current={isCurrent(l.href) ? "page" : undefined}
+              className={`rounded-lg px-3 py-2 font-medium transition-colors ${isCurrent(l.href) ? "text-accent-cyan" : "text-zinc-300 hover:bg-white/10 hover:text-white"}`}
+            >
+              {l.label}
             </Link>
-          )}
-          {user?.role === "admin" && (
-            <Link href="/admin" className="text-zinc-400 hover:text-amber-400 transition-colors">Admin</Link>
-          )}
-        </div>
-        
-        <div className="hidden md:flex items-center gap-4">
-          {!loading && (
-            <>
-              {user ? (
-                <>
-                  <span className="text-xs text-zinc-500 font-mono">
-                    Logged in as <span className="text-zinc-300 font-bold">{user.username}</span>
-                    {user.role !== "user" && (
-                      <span className={`ml-2 px-1.5 py-0.5 rounded text-[9px] uppercase font-bold tracking-wider ${user.role === "admin" ? "bg-amber-500/15 text-amber-400" : "bg-purple-500/15 text-purple-400"}`}>
-                        {user.role}
-                      </span>
-                    )}
-                  </span>
-                  <button onClick={handleLogout} className="px-4 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-xs font-semibold text-red-400 transition-colors">
-                    Log out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link href="/login" className="text-sm font-medium text-zinc-300 hover:text-white transition-colors">Log in</Link>
-                  <Link href="/signup" className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-sm font-medium transition-colors">Sign up</Link>
-                </>
-              )}
-            </>
-          )}
+          ))}
         </div>
 
-        <button className="md:hidden text-zinc-400 p-2" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-          <I d={mobileMenuOpen ? ic.x : ic.menu} />
-        </button>
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <SearchDialog />
+          <div className="hidden items-center gap-2 lg:flex">
+            {user ? (
+              <>
+                <Link href="/profile" className="flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium hover:bg-white/10">
+                  <PlayerToken name={user.username} size={28} /> <span className="max-w-32 truncate">{user.username}</span>
+                </Link>
+                <button onClick={handleLogout} className="min-h-11 rounded-lg px-3 text-zinc-300 hover:bg-white/10 hover:text-white">Log out</button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="rounded-lg px-3 py-2 font-medium hover:bg-white/10">Log in</Link>
+                <Link href="/signup" className="btn btn-primary">Create account</Link>
+              </>
+            )}
+          </div>
+          <button
+            className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10 lg:hidden"
+            onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="mobile-menu" aria-label={menuOpen ? "Close menu" : "Open menu"}
+          >
+            <I d={menuOpen ? ic.x : ic.menu} s={24} />
+          </button>
+        </div>
       </div>
 
-      {mobileMenuOpen && (
-        <div className="md:hidden absolute inset-x-0 top-16 bg-[var(--surface)] border-b border-white/[0.06] p-4 flex flex-col gap-4 shadow-xl animate-[slide-up_.2s_ease-out]">
-          <Link href="/tournaments" className="text-zinc-300 p-2 hover:text-[var(--accent-cyan)] transition-colors" onClick={() => setMobileMenuOpen(false)}>Tournaments</Link>
-          <Link href="/leaderboard" className="text-zinc-300 p-2 hover:text-[var(--accent-cyan)] transition-colors" onClick={() => setMobileMenuOpen(false)}>Leaderboard</Link>
-          {user && (
-            <Link href="/profile" className="text-zinc-300 p-2 hover:text-[var(--accent-cyan)] transition-colors" onClick={() => setMobileMenuOpen(false)}>Profile</Link>
-          )}
-          {(user?.role === "organizer" || user?.role === "admin") && (
-            <Link href="/organizer" className="text-zinc-300 p-2 hover:text-[var(--accent-purple)] transition-colors" onClick={() => setMobileMenuOpen(false)}>Organizer Dashboard</Link>
-          )}
-          {user?.role === "admin" && (
-            <Link href="/admin" className="text-zinc-300 p-2 hover:text-amber-400 transition-colors" onClick={() => setMobileMenuOpen(false)}>Admin Dashboard</Link>
-          )}
-          <div className="h-px bg-white/10 my-2" />
-          {user ? (
-            <div className="flex flex-col gap-2 p-2">
-              <span className="text-xs text-zinc-500 font-mono">Logged in as {user.username}</span>
-              <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="w-full py-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-sm font-semibold text-red-400 transition-colors text-center">
-                Log out
-              </button>
-            </div>
-          ) : (
-            <>
-              <Link href="/login" className="text-zinc-300 p-2 hover:text-white transition-colors" onClick={() => setMobileMenuOpen(false)}>Log in</Link>
-              <Link href="/signup" className="text-center py-2.5 rounded-lg bg-gradient-to-r from-[var(--accent-cyan)] to-[var(--accent-purple)] text-black font-semibold" onClick={() => setMobileMenuOpen(false)}>Sign up Free</Link>
-            </>
-          )}
+      {menuOpen && (
+        <div id="mobile-menu" className="absolute inset-x-0 top-16 flex flex-col border-b border-border-subtle bg-surface p-3 text-lg shadow-2xl lg:hidden">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className={`rounded-lg px-3 py-3 font-medium ${isCurrent(l.href) ? "text-accent-cyan" : ""}`}>{l.label}</Link>
+          ))}
+          <div className="mt-2 flex gap-2 border-t border-border-subtle pt-4">
+            {user ? (
+              <>
+                <Link href="/profile" onClick={() => setMenuOpen(false)} className="btn btn-primary flex-1">My profile</Link>
+                <button onClick={handleLogout} className="btn btn-line flex-1">Log out</button>
+              </>
+            ) : (
+              <>
+                <Link href="/signup" onClick={() => setMenuOpen(false)} className="btn btn-primary flex-1">Create account</Link>
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="btn btn-line flex-1">Log in</Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </nav>

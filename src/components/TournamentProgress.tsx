@@ -4,7 +4,7 @@ import { Tournament, Match } from "@/lib/tournament-store";
 import { I } from "@/components/ui/Icon";
 import { ic } from "@/lib/icons";
 import TournamentBracket, { BracketRound, BracketPlayer } from "./TournamentBracket";
-import LeagueStandings, { LeagueTeam, LeagueFixture } from "./LeagueStandings";
+import LeagueStandings, { LeagueTeam } from "./LeagueStandings";
 
 interface Props {
   tournament: Tournament;
@@ -19,12 +19,9 @@ export default function TournamentProgress({ tournament }: Props) {
   if (!tournament.drawStatus || tournament.drawStatus === "none" || !tournament.matches || tournament.matches.length === 0) {
     return (
       <div className="p-8 rounded-2xl bg-[var(--surface)] border border-white/[0.04] text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center mx-auto text-xl text-zinc-500">
-          ⏳
-        </div>
-        <h3 className="font-bold text-sm text-zinc-300">Draw Not Generated Yet</h3>
+                <h3 className="font-bold text-sm text-zinc-300">No draw yet</h3>
         <p className="text-xs text-zinc-500 max-w-sm mx-auto">
-          The tournament bracket and match schedule will be visible here once the organizer generates the matchups draw.
+          Fixtures and tables appear here once the organizer makes the draw.
         </p>
       </div>
     );
@@ -163,24 +160,6 @@ export default function TournamentProgress({ tournament }: Props) {
     }));
   };
 
-  const mapMatchesToFixtures = (matchesList: Match[]): LeagueFixture[] => {
-    return matchesList.map(m => ({
-      id: m.id,
-      round: m.round,
-      homeTeam: {
-        id: m.player1Id,
-        name: m.player1Name,
-        score: m.player1Score
-      },
-      awayTeam: {
-        id: m.player2Id,
-        name: m.player2Name,
-        score: m.player2Score
-      },
-      status: m.status === "played" ? "completed" as const : "upcoming" as const,
-    }));
-  };
-
   // Group Stage computations
   const getGroupStandings = (groupName: string) => {
     const groupObj = tournament.groups?.find(g => g.name === groupName);
@@ -291,7 +270,7 @@ export default function TournamentProgress({ tournament }: Props) {
                   : "border-transparent text-zinc-500 hover:text-white"
               }`}
             >
-              <I d={ic.chart} s={16} /> Standings Table
+              <I d={ic.chart} s={16} /> Table
             </button>
             <button
               onClick={() => setActiveTab("fixtures")}
@@ -316,7 +295,7 @@ export default function TournamentProgress({ tournament }: Props) {
                   : "border-transparent text-zinc-500 hover:text-white"
               }`}
             >
-              <I d={ic.trophy} s={16} /> Bracket Tree
+              <I d={ic.trophy} s={16} /> Bracket
             </button>
             <button
               onClick={() => setActiveTab("fixtures")}
@@ -326,7 +305,7 @@ export default function TournamentProgress({ tournament }: Props) {
                   : "border-transparent text-zinc-500 hover:text-white"
               }`}
             >
-              <I d={ic.calendar} s={16} /> Match List
+              <I d={ic.calendar} s={16} /> Matches
             </button>
           </>
         )}
@@ -341,7 +320,7 @@ export default function TournamentProgress({ tournament }: Props) {
                   : "border-transparent text-zinc-500 hover:text-white"
               }`}
             >
-              <I d={ic.chart} s={16} /> Group Tables
+              <I d={ic.chart} s={16} /> Groups
             </button>
             {tournament.drawStatus === "knockout" && (
               <button
@@ -363,7 +342,7 @@ export default function TournamentProgress({ tournament }: Props) {
                   : "border-transparent text-zinc-500 hover:text-white"
               }`}
             >
-              <I d={ic.calendar} s={16} /> Match Schedule
+              <I d={ic.calendar} s={16} /> Matches
             </button>
           </>
         )}
@@ -375,7 +354,6 @@ export default function TournamentProgress({ tournament }: Props) {
           {tournament.type === "League" ? (
             <LeagueStandings
               standings={computeLeagueStandings(tournament.matches)}
-              fixtures={mapMatchesToFixtures(tournament.matches)}
             />
           ) : (
             // Group Stage Mode Standings
@@ -402,7 +380,7 @@ export default function TournamentProgress({ tournament }: Props) {
                               <th className="py-2 w-8 text-center">#</th>
                               <th className="py-2">Player</th>
                               <th className="py-2 text-center" title="Played">P</th>
-                              <th className="py-2 text-center" title="Goal Diff">GD</th>
+                              <th className="py-2 text-center" title="Score difference">+/-</th>
                               <th className="py-2 text-center text-[var(--accent-cyan)]" title="Points">Pts</th>
                             </tr>
                           </thead>
@@ -469,7 +447,7 @@ export default function TournamentProgress({ tournament }: Props) {
               <h3 className="text-base font-bold flex items-center gap-2">
                 <I d={ic.calendar} c="text-[var(--accent-cyan)]" /> Match Schedule & Results
               </h3>
-              <p className="text-xs text-zinc-500 mt-1">Real matches progress. Organizer updates these scores dynamically.</p>
+              <p className="text-xs text-zinc-500 mt-1">The organizer enters each score after the match.</p>
             </div>
 
             {tournament.type === "Group Stage + Knockout" && (

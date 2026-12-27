@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { I } from "@/components/ui/Icon";
 import { ic } from "@/lib/icons";
+import ConfirmCode from "@/components/ConfirmCode";
 import { countries, getCountryFlag } from "@/lib/countries";
 
 export default function Signup() {
@@ -17,8 +18,8 @@ export default function Signup() {
   const [countryQuery, setCountryQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [siteSettings, setSiteSettings] = useState<any>(null);
   
   const reqs = [
@@ -32,7 +33,7 @@ export default function Signup() {
     c.name.toLowerCase().includes(countryQuery.toLowerCase())
   );
 
-  useState(() => {
+  useEffect(() => {
     fetch("/api/admin/settings")
       .then((res) => res.json())
       .then((data) => {
@@ -41,7 +42,7 @@ export default function Signup() {
         }
       })
       .catch(() => {});
-  });
+  }, []);
 
   const registrationsClosed = siteSettings && !siteSettings.features.registrationsEnabled;
 
@@ -52,7 +53,6 @@ export default function Signup() {
       return;
     }
     setError("");
-    setSuccess("");
 
     if (!selectedCountry) {
       setError("Please select your country.");
@@ -78,11 +78,13 @@ export default function Signup() {
         throw new Error(data.error || "Signup failed");
       }
 
-      setSuccess("Account created successfully! Redirecting to profile...");
-      setTimeout(() => {
-        router.push("/profile");
-        router.refresh();
-      }, 1500);
+      setLoading(false);
+      if (data.needsCode) {
+        setConfirming(true);
+        return;
+      }
+      router.push("/profile");
+      router.refresh();
     } catch (err: any) {
       setError(err.message || "An error occurred. Please try again.");
       setLoading(false);
@@ -94,10 +96,11 @@ export default function Signup() {
       <Navbar />
 
       <main className="flex-1 flex items-center justify-center px-6 py-20">
-        <div className="w-full max-w-md animate-[slide-up_.3s_ease-out]">
+        <div className="w-full max-w-md">
+          {confirming ? <ConfirmCode email={email} onBack={() => setConfirming(false)} /> : (<>
           <div className="text-center mb-10">
-            <h1 className="text-4xl font-extrabold tracking-tight mb-3">Create Account</h1>
-            <p className="text-zinc-400">Join the arena and start competing today.</p>
+            <h1 className="text-4xl font-extrabold tracking-tight mb-3">Create account</h1>
+            <p className="text-zinc-400">One account to enter tournaments and build your rating.</p>
           </div>
 
           {registrationsClosed ? (
@@ -125,11 +128,6 @@ export default function Signup() {
                 </div>
               )}
 
-              {success && (
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-semibold">
-                  {success}
-                </div>
-              )}
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-zinc-300 ml-1">Username</label>
@@ -244,7 +242,7 @@ export default function Signup() {
                     <I d={ic.spin} s={18} c="animate-spin" /> Registering...
                   </>
                 ) : (
-                  "Create Account"
+                  "Create account"
                 )}
               </button>
 
@@ -255,6 +253,7 @@ export default function Signup() {
           <p className="text-center mt-8 text-zinc-400 text-sm">
             Already have an account? <Link href="/login" className="text-white font-bold hover:text-[var(--accent-cyan)] transition-colors">Log in</Link>
           </p>
+          </>)}
         </div>
       </main>
 

@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { I } from "@/components/ui/Icon";
 import { ic } from "@/lib/icons";
+import { GAMES } from "@/data/games";
 
 export default function CreateTournament() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
+  const [game, setGame] = useState("");
   const [description, setDescription] = useState("");
   const [rules, setRules] = useState("");
   const [type, setType] = useState<"Cup" | "League" | "Group Stage + Knockout">("Cup");
@@ -29,6 +31,7 @@ export default function CreateTournament() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
+          game,
           description,
           rules,
           maxPlayers: parseInt(maxPlayers, 10),
@@ -90,9 +93,24 @@ export default function CreateTournament() {
                   required 
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. eFootball Global Masters 2026"
+                  placeholder="e.g. Algiers Masters 2027"
                   className="w-full px-4 py-3 rounded-xl bg-[var(--background)] border border-white/10 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--accent-cyan)]/50 focus:ring-1 focus:ring-[var(--accent-cyan)]/20 transition-all" 
                 />
+              </div>
+
+              <div>
+                <label htmlFor="game" className="block text-sm font-medium text-zinc-300 mb-2">Game</label>
+                <input
+                  id="game"
+                  list="games"
+                  required
+                  maxLength={60}
+                  value={game}
+                  onChange={(e) => setGame(e.target.value)}
+                  placeholder="Choose a game or type another"
+                  className="w-full px-4 py-3 rounded-xl bg-[var(--background)] border border-white/10 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--accent-cyan)]/50 focus:ring-1 focus:ring-[var(--accent-cyan)]/20 transition-all"
+                />
+                <datalist id="games">{GAMES.map((g) => <option key={g} value={g} />)}</datalist>
               </div>
 
               <div>
@@ -102,7 +120,7 @@ export default function CreateTournament() {
                   rows={4} 
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the tournament summary, goals, and event overview..."
+                  placeholder="Describe the tournament summary, prizes, and event overview..."
                   className="w-full px-4 py-3 rounded-xl bg-[var(--background)] border border-white/10 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--accent-cyan)]/50 focus:ring-1 focus:ring-[var(--accent-cyan)]/20 transition-all resize-none" 
                 />
               </div>

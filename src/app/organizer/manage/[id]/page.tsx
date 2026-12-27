@@ -1,26 +1,23 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { I } from "@/components/ui/Icon";
 import { ic } from "@/lib/icons";
-import { verifySession } from "@/lib/session";
+import { getViewer } from "@/lib/session";
 import { getTournamentById } from "@/lib/tournament-store";
 import TournamentManager from "@/components/TournamentManager";
 
 export default async function ManageTournamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get("session")?.value;
-  const sessionUser = token ? await verifySession(token) : null;
+  const sessionUser = await getViewer();
 
   if (!sessionUser || (sessionUser.role !== "organizer" && sessionUser.role !== "admin")) {
     redirect("/");
   }
 
-  const tournament = getTournamentById(id);
+  const tournament = await getTournamentById(id);
   if (!tournament) {
     redirect("/organizer");
   }
@@ -54,7 +51,7 @@ export default async function ManageTournamentPage({ params }: { params: Promise
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
+      <main className="wrap flex-1 py-8">
         <TournamentManager initialTournament={tournament} />
       </main>
 

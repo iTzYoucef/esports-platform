@@ -1,14 +1,28 @@
 @import "tailwindcss";
 
+/*
+ * Pure black, so video loops and the 3D controller sit in the page without an edge.
+ * Bone is for quiet controls, the club yellow only for the main action and what is active,
+ * red only for something being played right now.
+ * --accent-cyan / --accent-purple keep their old names because the admin panel
+ * and per-tournament branding set them inline; they mean primary / accent.
+ */
 :root {
-  --background: #050508;
-  --foreground: #ededed;
-  --accent-cyan: #00e5ff;
-  --accent-purple: #a855f7;
-  --accent-green: #22c55e;
-  --surface: #0d0d14;
-  --surface-2: #14141f;
-  --border-subtle: rgba(255, 255, 255, 0.06);
+  --background: #000;
+  --foreground: #eef2fb;
+  --quiet: #9aa3b8;
+  --bone: #c9bfa4;
+  --accent-cyan: #fff100;
+  --accent-purple: #ffd21f;
+  --accent-green: #9be8b4;
+  --surface: #0b0c10;
+  --surface-2: #15171d;
+  --deep: #101217;
+  --ink: #0c0b07;
+  --live: #d21034;
+  --chalk: rgba(201, 191, 164, 0.4);
+  --border-subtle: rgba(238, 242, 251, 0.14);
+  --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
 }
 
 @theme inline {
@@ -19,56 +33,158 @@
   --color-accent-green: var(--accent-green);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-deep: var(--deep);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-bone: var(--bone);
+  --color-live: var(--live);
+  --color-chalk: var(--chalk);
   --color-border-subtle: var(--border-subtle);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-display), var(--font-arabic);
+  --font-mono: var(--font-display), var(--font-arabic);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+/* Cool neutrals and status colours, readable on black. */
+@theme {
+  --color-zinc-200: #e3e8f4;
+  --color-zinc-300: #cbd3e6;
+  --color-zinc-400: #9aa3b8;
+  --color-zinc-500: #8a93a8;
+  --color-zinc-600: #757e93;
+  --color-zinc-700: #333845;
+  --color-zinc-800: #1c1f27;
+  --color-zinc-900: #101217;
+  --color-emerald-400: #9be8b4;
+  --color-red-400: #ff9d94;
+  --color-purple-400: #e6d9b0;
+  --color-amber-400: #ffd84d;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.625rem;
 }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
+@utility display {
+  font-family: var(--font-display), var(--font-arabic), sans-serif;
+  font-stretch: 116%;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
+/* Page width: full bleed with a fluid gutter. */
+@utility wrap {
+  width: 100%;
+  max-width: 110rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
-::-webkit-scrollbar-track {
-  background: var(--surface);
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
 }
-::-webkit-scrollbar-thumb {
+
+@utility btn-primary {
   background: var(--accent-cyan);
-  border-radius: 3px;
+  color: var(--ink);
+  &:hover {
+    background: #fff;
+  }
 }
 
-/* Glow keyframes */
-@keyframes glow-pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
+@utility btn-line {
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 1px var(--chalk);
+  color: var(--bone);
+  &:hover {
+    background: rgba(201, 191, 164, 0.16);
+    color: var(--foreground);
+  }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-12px); }
+@utility hide-scrollbar {
+  scrollbar-width: none;
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-display), var(--font-arabic), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2 {
+    font-stretch: 110%;
+    text-wrap: balance;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-cyan);
+    color: var(--ink);
+  }
 }
+
+/* Letters run together like liquid and set again: on the way into view, or when text is swapped. */
+@keyframes melt {
+  from { filter: blur(14px) url(#melt); opacity: 0; }
+  60% { opacity: 1; }
+  99% { filter: blur(0.4px) url(#melt); }
+  to { filter: none; opacity: 1; }
+}
+.melt-in { animation: melt 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+@supports (animation-timeline: view()) {
+  .melt { animation: melt linear both; animation-timeline: view(); animation-range: entry 0% cover 32%; }
+}
+
+/* Still pictures stand in wherever the particles are not running. */
+html[data-particles] .morph-still { opacity: 0; }
+
+.tilt { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (hover: hover) {
+  .tilt:hover { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition-duration: 0.12s; }
+}
+@keyframes draw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+.group:hover .draw path { stroke-dasharray: 260; animation: draw 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
+
+/* Card to page: the picture and the name travel, softening on the way. */
+::view-transition-group(.shared) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+::view-transition-image-pair(.shared) { animation: soften 0.6s; }
+@keyframes soften { 35% { filter: blur(5px) brightness(1.4); } }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes grid-fade {
-  0%, 100% { opacity: 0.03; }
-  50% { opacity: 0.07; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .melt { animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*), ::view-transition-image-pair(*) { animation: none !important; }
 }

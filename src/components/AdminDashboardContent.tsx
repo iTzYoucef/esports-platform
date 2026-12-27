@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { I } from "@/components/ui/Icon";
 import { ic } from "@/lib/icons";
-import { User } from "@/lib/auth-store";
+import type { AdminUser as User } from "@/lib/auth-store";
 import { Tournament } from "@/lib/tournament-store";
 import { SiteSettings } from "@/lib/settings-store";
 
@@ -158,7 +158,7 @@ export default function AdminDashboardContent({ initialUsers, initialTournaments
   // Calculations
   const totalUsersCount = users.length;
   const activeTourneysCount = tournaments.filter(t => t.status === "registration" || t.status === "active").length;
-  const totalMatchesCount = users.reduce((acc, u) => acc + (u.stats?.matchesPlayed || 0), 0);
+  const totalMatchesCount = tournaments.flatMap(t => t.matches || []).filter(m => m.status === "played" && m.player1Id !== "BYE" && m.player2Id !== "BYE").length;
   const bannedUsersCount = users.filter(u => u.status === "Banned").length;
 
   // Filters

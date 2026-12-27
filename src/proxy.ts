@@ -1,80 +1,32 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
-import { verifySession } from "./lib/session";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { supabaseConfig } from "./lib/supabase";
 
+const MEMBERS_ONLY = ["/admin", "/organizer", "/profile"];
+
+/** Keeps the session fresh and sends signed-out visitors to log in. Roles are checked by each page. */
 export async function proxy(request: NextRequest) {
+  const { url, key } = supabaseConfig();
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(changes) {
+        changes.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        changes.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  const { data } = await supabase.auth.getClaims();
+
   const path = request.nextUrl.pathname;
-  
-  // Define route classification
-  const isAdminRoute = path.startsWith("/admin");
-  const isOrganizerRoute = path.startsWith("/organizer");
-  const isProtectedRoute = path.startsWith("/profile");
-  const isAuthRoute = path === "/login" || path === "/signup";
-
-  // Read session cookie
-  const sessionToken = request.cookies.get("session")?.value;
-  const user = sessionToken ? await verifySession(sessionToken) : null;
-
-  // 1. Admin protection: requires authenticated admin
-  if (isAdminRoute) {
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("redirect", path);
-      return NextResponse.redirect(url);
-    }
-    if (user.role !== "admin") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      return NextResponse.redirect(url);
-    }
+  if (!data && MEMBERS_ONLY.some((p) => path === p || path.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
-
-  // 2. Organizer protection: requires organizer or admin
-  if (isOrganizerRoute) {
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("redirect", path);
-      return NextResponse.redirect(url);
-    }
-    if (user.role !== "organizer" && user.role !== "admin") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      return NextResponse.redirect(url);
-    }
-  }
-
-  // 3. User protection: requires authenticated user
-  if (isProtectedRoute) {
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("redirect", path);
-      return NextResponse.redirect(url);
-    }
-  }
-
-  // 4. Auth pages protection: redirect logged-in users away from login/signup
-  if (isAuthRoute && user) {
-    const url = request.nextUrl.clone();
-    url.pathname = user.role === "admin" ? "/admin" : (user.role === "organizer" ? "/organizer" : "/profile");
-    return NextResponse.redirect(url);
-  }
-
-  return NextResponse.next();
+  return response;
 }
 
-// Config matcher
 export const config = {
-  matcher: [
-    "/admin/:path*",
-    "/admin",
-    "/organizer/:path*",
-    "/organizer",
-    "/profile/:path*",
-    "/profile",
-    "/login",
-    "/signup",
-  ],
+  matcher: ["/((?!_next/|videos/|media/|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|webm|mp4)$).*)"],
 };
